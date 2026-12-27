@@ -109,3 +109,22 @@ Change if: fuel moisture measurements are added, or enough fires exist to calibr
 Choice: start from what one group of satellite passes saw, score only the new ground at the next group, and compare with a ring of the same area. Settings were fixed before the first score and not changed after.
 Alternatives: score total burned area (looks good because most of it was already burning); tune until it fits (two fires cannot support that).
 Limits: VIIRS misses ground that burned and cooled, and marks weak "fire" in Santa Monica that is probably not the fire front. Change if: official fire perimeters are downloaded.
+
+## Fire weather index: Fosberg (status: proposed)
+Choice: show the Fosberg index hour by hour, from forecast temperature, humidity and wind. This changes "inputs and observations only": the app now shows one published formula, still no trained model.
+Alternatives: train a model on three days; NFDRS or the Canadian index (need weeks of earlier weather and rain); Hot-Dry-Windy (needs upper-air data). Reason: published, simple enough to work out by hand, needs only what is loaded.
+Limit: weather only, so cities and lakes score high too; capped at 100, which the county often reaches in these three days. Change if: longer weather history is loaded.
+
+## Fire weather index: plain number classes (status: proposed)
+Choice: five equal steps of 20, with no words such as "extreme". Alternatives: named danger levels. Reason: named levels sound official, and we have not tested where danger starts here. Change if: limits are set from years of local data.
+
+## Hourly data: one value per forecast point (status: proposed)
+Choice: the API sends 72 hours of values per 3 km forecast point, plus which point each square uses. Alternatives: a value per square and hour (several times larger); one request per hour (the play bar would stutter). Reason: nothing is lost, because neighbouring squares share a point anyway. Change if: many more days are shown at once.
+
+## Fire spread: colour by arrival hour (status: proposed)
+Choice: a clicked fire is coloured by the hour at least 9 in 10 runs have reached a place (dark = early); grey where at least half have. The tests on real fires keep the chance colours, because that is what is scored.
+Alternatives: only the chance at one hour. Reason: "when does it get here" is the question people ask, and one still picture answers it. Limit: agreement between runs is not accuracy. Change if: the runs are calibrated on many fires.
+
+## Delivery: Docker and GitHub Actions (status: proposed)
+Choice: every pull request runs the tests and builds the image; the image holds code only, and data is mounted. The browser check runs by hand, because it needs the data.
+Alternatives: data inside the image (about 1 GB, and harder to update); no automation. Reason: a clean machine proves the project does not depend on this laptop. Change if: it is deployed.

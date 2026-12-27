@@ -32,6 +32,18 @@ Jan 7 cells near the fire areas (day-ahead forecast): Palisades gust 23.7 m/s, V
 - Whole month: 622 cell-days, 611 inside the grid.
 - Fuel in fire cells: mostly 145 (shrub) and 91 (urban, i.e. structures or mixed cells).
 
+## Fosberg fire weather index (hourly forecast, highest value of each local day)
+
+Median over squares that later showed fire, against all squares with vegetation, and the share of each at 50 or more:
+
+| date | fire squares | all vegetated | fire squares at 50+ | all at 50+ |
+|---|---|---|---|---|
+| 01-07 | 74.1 | 65.8 | 1.00 | 0.84 |
+| 01-08 | 98.6 | 85.5 | 1.00 | 1.00 |
+| 01-09 | 66.7 | 64.4 | 0.79 | 0.83 |
+
+The index was high nearly everywhere, so it hardly separates the squares that burned. Description only, not skill.
+
 ## Limits
 - Three days of one extreme event: no model, no skill claim.
 - Detections are not ignitions; cells with fire on D-1 should be separated from new fire before training.
