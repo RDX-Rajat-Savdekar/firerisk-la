@@ -95,7 +95,11 @@ def router(processed: Path) -> APIRouter:
 
     @api.post("")
     def simulate(fire: Fire) -> dict:
-        """Start a small fire at a point; returns the chance of burning by each hour."""
+        """Start a small fire at a point; returns the hour each place is reached, and how many runs agree.
+
+        `reached`, hour h: at least 90 % of the runs burned it by h, and not by h - 1.
+        `half`, hour h: at least half of the runs burned it by h.
+        """
         x, y = to_sim(fire.lon, fire.lat)
         start = fire.start.astimezone(timezone.utc)
         try:
@@ -120,11 +124,15 @@ def router(processed: Path) -> APIRouter:
             raise HTTPException(503, "The simulation stopped unexpectedly. Try again") from None
         finally:
             busy.release()
-        masks, area = [], []
+        masks, before = [], np.zeros(land.shape, bool)
+        area = {"nearly_all": [], "half": []}
         for hour in range(1, fire.hours + 1):
             chance = (times <= hour * 60).mean(axis=0)  # NaN (never reached) compares as False
-            masks += [({"kind": "chance", "chance": c, "hour": hour}, chance >= c - 1e-6) for c in CHANCES]
-            area.append(round(float((chance >= 0.5).sum()) * PIXEL**2 / 1e4, 1))
+            nearly_all, half = chance >= 0.9 - 1e-6, chance >= 0.5 - 1e-6
+            masks += [({"kind": "half", "hour": hour}, half), ({"kind": "reached", "hour": hour}, nearly_all & ~before)]
+            before = nearly_all
+            for name, mask in (("nearly_all", nearly_all), ("half", half)):
+                area[name].append(round(float(mask.sum()) * PIXEL**2 / 1e4, 1))
         burned = (times <= fire.hours * 60).any(axis=0)
         edge = burned[0].any() or burned[-1].any() or burned[:, 0].any() or burned[:, -1].any()
         return outlines(masks, land.x0, land.y0) | {

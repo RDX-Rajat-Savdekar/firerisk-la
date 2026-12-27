@@ -1,4 +1,5 @@
-"""Read-only API over data/processed. It serves inputs and observations; there is no risk score.
+"""Read-only API over data/processed: inputs, observations, a published weather index and fire spread runs.
+There is no trained model and no risk score.
 
 Run: uv run uvicorn --factory firerisk.api:create_app   (map at http://127.0.0.1:8000, docs at /docs)
 
@@ -20,6 +21,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from firerisk.grid import cells_from_ids
+from firerisk.hourly_api import router as hourly_router
 from firerisk.landfire import SERVICES
 from firerisk.spread_api import router as spread_router
 from firerisk.static import PROCESSED
@@ -157,7 +159,7 @@ def described(name: str, value, group_status: str) -> dict:
 def create_app(processed: Path = PROCESSED) -> FastAPI:
     tables = Tables(processed)
     app = FastAPI(title="firerisk-la", description="Fire weather, fuels and detections per 1 km cell in "
-                  "Los Angeles County. Inputs and observations only: no model, no risk score.")
+                  "Los Angeles County. Inputs, observations and a published weather index: no trained model, no risk score.")
     app.add_middleware(GZipMiddleware, minimum_size=1000)
 
     @app.get("/health")
@@ -213,6 +215,7 @@ def create_app(processed: Path = PROCESSED) -> FastAPI:
                 for name, layer in LAYERS.items() if layer.group == group}}
         return out
 
+    app.include_router(hourly_router(processed, tables.static.index))
     app.include_router(spread_router(processed))
     app.mount("/", StaticFiles(directory=WEB, html=True))  # the map screen; last, so it cannot hide the API
     return app

@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pyproj import Transformer
 from rasterio.transform import from_origin
+from shapely.geometry import shape
 
 from firerisk import spread, spread_api
 from firerisk.backtest import even_growth, footprint, pass_groups, score
@@ -142,8 +143,13 @@ def test_simulation_endpoint(tmp_path, monkeypatch):
 
     middle = X0 + 2250, Y0 + 2250
     body = post(*middle).json()
-    assert body["runs"] == 3 and len(body["area_ha"]) == 2 and body["area_ha"][1] > body["area_ha"][0] > 0
-    assert {f["properties"]["hour"] for f in body["features"]} == {1, 2}
+    half, nearly_all = body["area_ha"]["half"], body["area_ha"]["nearly_all"]
+    assert body["runs"] == 3 and half[1] > half[0] > 0 and nearly_all[1] > nearly_all[0] > 0
+    assert all(h >= n for h, n in zip(half, nearly_all))  # fewer places have nearly every run agreeing
+    shapes = {(f["properties"]["kind"], f["properties"]["hour"]): shape(f["geometry"]) for f in body["features"]}
+    assert set(shapes) == {("half", 1), ("half", 2), ("reached", 1), ("reached", 2)}
+    first, second = shapes["reached", 1], shapes["reached", 2]
+    assert first.intersection(second).area < 0.1 * first.area  # each place belongs to the hour it was reached
     assert "urban" in post(X0 + 2250, Y0 + N * PIXEL - 200).json()["detail"]
     assert "no forecast" in post(*middle, hours=9).json()["detail"]
     assert post(*middle, hours=99).status_code == 422 and post(0, 0).status_code == 422

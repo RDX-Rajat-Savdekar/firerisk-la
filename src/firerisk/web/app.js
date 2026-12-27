@@ -1,5 +1,6 @@
 import * as maplibre from "./vendor/maplibre-gl-6.23.1/maplibre-gl.mjs";
-import { $, RAMP, el } from "./common.js";
+import { $, RAMP, bands, el } from "./common.js";
+import { setupHours } from "./hours.js";
 import { setupSpread } from "./spread.js";
 
 const BASEMAP = "https://tiles.openfreemap.org/styles/positron"; // no key; roads and place names only
@@ -24,6 +25,9 @@ const SCALES = {
   eastness: { breaks: [-0.6, -0.2, 0.2, 0.6], colors: TWO_WAY, rank: false },
   fuel_model_mode: { rank: false },
 };
+const HOUR_SCALES = { // the index has no official classes, so its limits are plain equal steps and carry no danger words
+  ffwi: { breaks: [20, 40, 60, 80], colors: RAMP.slice(1) }, gust_ms: SCALES.gust_max_ms, wind_ms: SCALES.wind_max_ms,
+  rh: SCALES.rh_min, temp_c: SCALES.tmax_c };
 // Scott and Burgan (2005) fuel models, grouped by what carries the fire.
 const FUELS = [
   { label: "Grass", color: "#eda100", from: 101, to: 109, code: "GR" },
@@ -39,7 +43,7 @@ const GROUPS = { weather: "Weather forecast", detections: "Fire seen by satellit
 
 const start = new URLSearchParams(location.hash.slice(1));
 const state = { layer: start.get("layer"), date: start.get("date"), cell: Number(start.get("cell")) || null,
-  mode: start.get("mode") === "spread" ? "spread" : "data" };
+  mode: ["data", "spread"].includes(start.get("mode")) ? start.get("mode") : start.has("layer") ? "data" : "hours", hour: start.get("hour"), show: start.get("show") };
 let catalog, map, shown = null, turn = 0;
 const cache = new Map();
 
@@ -88,15 +92,9 @@ function classes(name) {
       { label: "Water, farm, bare", color: "#d9d9d5", has: (v) => v > 91 && v < 101 },
     ];
   }
-  const { breaks, colors = RAMP, low } = SCALES[name];
-  const ramp = low ? [...colors].reverse() : colors;
-  const unit = UNITS[layerInfo(name).unit] ?? ` ${layerInfo(name).unit}`;
-  return ramp.map((color, i) => {
-    const from = breaks[i - 1] ?? -Infinity, to = breaks[i] ?? Infinity;
-    let label = i === 0 ? `under ${to}${unit}` : i === breaks.length ? `${from}${unit} or more` : `${from} to ${to}${unit}`;
-    if (name === "n_detections") label = i === 0 ? "1" : i === breaks.length ? `${from} or more` : `${from} to ${to - 1}`;
-    return { label, color, has: (v) => v >= from && v < to };
-  });
+  const rows = bands(SCALES[name], UNITS[layerInfo(name).unit] ?? ` ${layerInfo(name).unit}`);
+  if (name !== "n_detections") return rows;
+  return rows.map((r) => ({ ...r, label: r.from === -Infinity ? "1" : r.to === Infinity ? `${r.from} or more` : `${r.from} to ${r.to - 1}` }));
 }
 
 // ---------------------------------------------------------------- panel
@@ -226,15 +224,21 @@ async function buildMap() {
   map.addLayer({ id: "picked-halo", type: "line", source: "picked", paint: { "line-color": "#fff", "line-width": 7 } });
   map.addLayer({ id: "picked", type: "line", source: "picked", paint: { "line-color": "#1a5fb4", "line-width": 3.5 } });
 
-  const over = (e) => map.queryRenderedFeatures(e.point, { layers: ["cells", "missing"] })[0];
-  map.on("click", (e) => { if (state.mode !== "data") return; const f = over(e); if (f) go({ cell: f.properties.cell_id }); });
+}
+
+function listen() {
+  const over = (e) => map.queryRenderedFeatures(e.point, { layers: state.mode === "hours" ? ["hours"] : ["cells", "missing"] })[0];
+  map.on("click", (e) => {
+    const f = state.mode !== "spread" && over(e);
+    if (f) choose(f.properties.cell_id);
+  });
   map.on("mousemove", (e) => {
-    const f = state.mode === "data" && over(e), tip = $("tip");
+    const f = state.mode !== "spread" && over(e), tip = $("tip");
     map.getCanvas().style.cursor = f ? "pointer" : state.mode === "spread" ? "crosshair" : "";
     tip.hidden = !f;
     if (!f) return;
-    const p = f.properties; // map tiles drop nulls, so the status decides the words
-    tip.textContent = words(state.layer, p);
+    // map tiles drop nulls, so the status decides the words
+    tip.textContent = state.mode === "hours" ? hours.hover(f) : words(state.layer, f.properties);
     const { clientX: x, clientY: y } = e.originalEvent;
     tip.style.left = `${Math.min(x + 14, innerWidth - tip.offsetWidth - 4)}px`;
     tip.style.top = `${Math.min(y + 14, innerHeight - tip.offsetHeight - 4)}px`;
@@ -265,10 +269,15 @@ function draw(body, fires) {
 
 // ---------------------------------------------------------------- one way to change anything
 
+function remember() {
+  const { mode, layer, date, cell, hour, show } = state;
+  history.replaceState(null, "", `#${new URLSearchParams({ mode, ...(mode === "hours" ? { ...(hour && { hour }), ...(show && { show }) } : { date, layer }), ...(cell && { cell }) })}`);
+}
+
 async function go(change = {}) {
   Object.assign(state, change);
   const mine = ++turn, { layer, date, cell } = state;
-  history.replaceState(null, "", `#${new URLSearchParams({ date, layer, ...(cell && { cell }), ...(state.mode === "spread" && { mode: "spread" }) })}`);
+  remember();
   if (state.mode !== "data") return;
   $("date").value = date;
   $("prev").disabled = date <= $("date").min;
@@ -298,18 +307,44 @@ async function go(change = {}) {
   }
 }
 
-let spread;
+/** Draw the squares where fire was seen on a Los Angeles day; none for null. */
+let firesShown;
+async function showFires(day) {
+  if (firesShown === day) return;
+  firesShown = day;
+  const body = day ? await get(`cells?layer=n_detections&date=${day}`) : collection([]);
+  if (firesShown !== day || state.mode !== "hours") return;
+  const burning = body.features.filter((f) => f.properties.value > 0);
+  document.body.dataset.fires = body.provenance?.status === "missing" ? "no data" : burning.length;
+  map.getSource("fires").setData(collection(burning));
+}
+
+function choose(id) {
+  if (state.mode === "data") return go({ cell: id });
+  state.cell = id;
+  remember();
+  return hours.pick(id && place(id)).catch(fail);
+}
+const place = (id) => { const [lon, lat] = centres.get(id); return { id, lon, lat }; };
+
+let spread, hours, centres;
 async function setMode(mode) {
+  if (state.mode === "spread" && mode !== "spread") map.fitBounds(MAINLAND, { padding: 12, duration: 0 }); // the simulator zooms in
   state.mode = mode;
   $("message").hidden = true;
-  for (const m of ["data", "spread"]) {
+  for (const m of ["hours", "data", "spread"]) {
     $(`mode-${m}`).setAttribute("aria-pressed", m === mode);
     $(`${m}-panel`).hidden = m !== mode;
   }
-  for (const id of ["cells", "missing", "fires", "picked", "picked-halo"])
-    map.setLayoutProperty(id, "visibility", mode === "data" ? "visible" : "none");
+  for (const [id, modes] of Object.entries({ cells: ["data"], missing: ["data"], fires: ["hours", "data"], picked: ["hours", "data"], "picked-halo": ["hours", "data"] }))
+    map.setLayoutProperty(id, "visibility", modes.includes(mode) ? "visible" : "none");
+  firesShown = undefined;
   spread.show(mode === "spread");
-  await go();
+  if (mode === "hours") centres ??= new Map((await get(`cells?layer=elev_mean_m&date=${state.date}`)).features.map((f) => [f.id, middle(f)]));
+  if (state.mode !== mode) return; // another button was pressed meanwhile
+  if (!centres?.has(state.cell) && mode === "hours") state.cell = null;
+  await hours.show(mode === "hours", mode === "hours" && state.cell ? place(state.cell) : null).catch(fail);
+  if (state.mode === mode) await go();
 }
 
 function fail(error) {
@@ -331,7 +366,7 @@ async function main() {
   $("date").value = state.date;
   buildLayerList();
   // Ask for the data now, so it is ready when the map is; go() reports any error.
-  for (const name of [state.layer, "n_detections"]) get(`cells?layer=${name}&date=${state.date}`).catch(() => {});
+  for (const name of state.mode === "hours" ? ["elev_mean_m"] : [state.layer, "n_detections"]) get(`cells?layer=${name}&date=${state.date}`).catch(() => {});
   await buildMap();
   $("prev").addEventListener("click", () => go({ date: addDays(state.date, -1) }));
   $("next").addEventListener("click", () => go({ date: addDays(state.date, 1) }));
@@ -341,8 +376,12 @@ async function main() {
   });
   $("outline").addEventListener("change", () => go());
   $("clear").addEventListener("click", () => go({ cell: null }));
+  $("hour-clear").addEventListener("click", () => choose(null));
   spread = setupSpread(map, fail);
-  for (const m of ["data", "spread"]) $(`mode-${m}`).addEventListener("click", () => setMode(m));
+  hours = setupHours(map, { get, scales: HOUR_SCALES, start: { hour: state.hour, variable: state.show }, onFires: showFires,
+    onHour: (hour, show) => { Object.assign(state, { hour, show }); remember(); } });
+  listen();
+  for (const m of ["hours", "data", "spread"]) $(`mode-${m}`).addEventListener("click", () => setMode(m));
   await setMode(state.mode);
 }
 

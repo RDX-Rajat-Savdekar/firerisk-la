@@ -3,7 +3,7 @@ import { $, RAMP, el } from "./common.js";
 
 const COLORS = RAMP.slice(1);
 const CHANCES = [0.1, 0.3, 0.5, 0.7, 0.9];
-const LAYERS = ["spread-chance", "spread-start", "spread-seen", "spread-spot"];
+const LAYERS = ["spread-half", "spread-reached", "spread-chance", "spread-start", "spread-seen", "spread-spot"];
 const EMPTY = { type: "FeatureCollection", features: [] };
 const LA = { timeZone: "America/Los_Angeles" };
 
@@ -25,6 +25,9 @@ export function setupSpread(map, fail) {
   const under = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
   for (const id of ["spread", "spot"]) map.addSource(id, { type: "geojson", data: EMPTY });
   const kind = (k) => ["==", ["get", "kind"], k];
+  map.addLayer({ id: "spread-half", type: "fill", source: "spread", filter: kind("half"),
+    paint: { "fill-color": "#8d8a80", "fill-opacity": 0.55 } }, under);
+  map.addLayer({ id: "spread-reached", type: "fill", source: "spread", filter: kind("reached"), paint: { "fill-antialias": false } }, under);
   map.addLayer({ id: "spread-chance", type: "fill", source: "spread", filter: kind("chance"),
     layout: { "fill-sort-key": ["get", "chance"] }, // each class covers the wider one below it
     paint: { "fill-color": ["step", ["get", "chance"], COLORS[0], ...CHANCES.slice(1).flatMap((c, i) => [c - 0.01, COLORS[i + 1]])], "fill-antialias": false } }, under);
@@ -35,12 +38,30 @@ export function setupSpread(map, fail) {
   map.addLayer({ id: "spread-spot", type: "circle", source: "spot",
     paint: { "circle-radius": 6, "circle-color": "#fff", "circle-stroke-color": "#111", "circle-stroke-width": 3 } });
 
-  function legend(past) {
+  function legend() {
     const row = (key, label) => el("tr", {}, el("td", {}, key, label), el("td"));
     const swatch = (color) => { const k = el("span", { className: "key" }); k.style.background = color; return k; };
     $("legend").replaceChildren(el("table", {}, el("caption", { textContent: "Chance it burns, from the model" }),
       ...CHANCES.map((c, i) => row(swatch(COLORS[i]), i === 4 ? "90% or more" : `${percent(c)} to ${percent(CHANCES[i + 1])}`)),
-      ...(past ? [row(swatch("#6f6c68"), "burning at the start"), row(el("span", { className: "key seen" }), "seen burned by the end")] : [])));
+      row(swatch("#6f6c68"), "burning at the start"), row(el("span", { className: "key seen" }), "seen burned by the end")));
+  }
+
+  // Early hours are dark, late hours light: the colour says when, so one still picture tells the whole story.
+  const hourColor = (hour) => {
+    const at = (1 - (hour - 1) / Math.max(1, simulated.hours - 1)) * (COLORS.length - 1), i = Math.min(COLORS.length - 2, Math.floor(at));
+    const mix = (k) => Math.round(parseInt(COLORS[i].slice(k, k + 2), 16) * (1 - at + i) + parseInt(COLORS[i + 1].slice(k, k + 2), 16) * (at - i));
+    return `rgb(${mix(1)}, ${mix(3)}, ${mix(5)})`;
+  };
+
+  function hourLegend() {
+    const hours = Array.from({ length: simulated.hours }, (_, i) => i + 1);
+    map.setPaintProperty("spread-reached", "fill-color", ["match", ["get", "hour"], ...hours.flatMap((h) => [h, hourColor(h)]), "#000"]);
+    const swatch = (color) => { const k = el("span", { className: "key" }); k.style.background = color; return k; };
+    const step = Math.ceil(simulated.hours / 6), row = (key, label) => el("tr", {}, el("td", {}, key, label), el("td"));
+    const at = (h) => new Date(Date.parse(simulated.start) + h * 36e5).toLocaleTimeString("en-US", { ...LA, hour: "numeric", minute: "2-digit" });
+    $("legend").replaceChildren(el("table", {}, el("caption", { textContent: "Nearly all runs agree, reached by" }),
+      ...hours.filter((h) => h % step === 0).map((h) => row(swatch(hourColor(h)), at(h))),
+      row(swatch("#bab8b2"), "at least half agree")));
   }
 
   function press(window) {
@@ -57,7 +78,7 @@ export function setupSpread(map, fail) {
       place(null);
       map.getSource("spread").setData(shapes);
       press(test.window);
-      legend(true);
+      legend();
       $("test-note").hidden = false;
       $("test-note").textContent = `${title(test.window)}, ${time(test.start_utc)} to ${time(test.end_utc)}. Satellites saw `
         + `${acres(test.seen_new_ha)} of new ground. The model burned ${acres(test.model_new_ha)}: it found `
@@ -77,9 +98,10 @@ export function setupSpread(map, fail) {
 
   function showHour() {
     const hour = Number($("hour").value);
-    map.getSource("spread").setData({ ...EMPTY, features: simulated.features.filter((f) => f.properties.hour === hour) });
+    map.getSource("spread").setData({ ...EMPTY, features: simulated.features.filter(({ properties: p }) =>
+      (p.kind === "half" ? p.hour === hour : p.hour <= hour)) });
     const at = new Date(Date.parse(simulated.start) + hour * 36e5).toISOString();
-    $("hour-label").textContent = `After ${hour} ${hour === 1 ? "hour" : "hours"} (${time(at)}): ${acres(simulated.area_ha[hour - 1])} more likely burned than not`;
+    $("hour-label").textContent = `After ${hour} ${hour === 1 ? "hour" : "hours"} (${time(at)}): ${acres(simulated.area_ha.nearly_all[hour - 1])} where nearly all runs agree, ${acres(simulated.area_ha.half[hour - 1])} where at least half do`;
   }
 
   async function simulate() {
@@ -94,7 +116,7 @@ export function setupSpread(map, fail) {
       $("message").hidden = true;
       press(null);
       $("test-note").hidden = true;
-      legend(false);
+      hourLegend();
       $("hour").max = body.hours;
       $("hour").value = body.hours;
       $("result").hidden = false;
@@ -140,7 +162,7 @@ export function setupSpread(map, fail) {
       for (const id of LAYERS) map.setLayoutProperty(id, "visibility", now ? "visible" : "none");
       if (!now) return;
       $("tip").hidden = true;
-      legend(!simulated);
+      simulated && !$("result").hidden ? hourLegend() : legend();
       try {
         if (!info) { await load(); if (on) await showTest(info.tests[0]); }
       } catch (error) { fail(error); }
