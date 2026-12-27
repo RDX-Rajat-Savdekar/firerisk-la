@@ -46,13 +46,17 @@ def ensemble(n: int = 20, seed: int = 0) -> list[Member]:
                                 float(rng.normal(0, 0.01)), float(rng.uniform(0.6, 0.9))) for _ in range(n - 1)]
 
 
-def dead_moisture(temp_c, rh):
-    """Equilibrium moisture of fine dead fuel as a fraction (Simard 1968, used by the US fire danger system)."""
+def equilibrium_moisture(temp_c, rh):
+    """Moisture that fine dead fuel settles at, in % (Simard 1968, used by the US fire danger system)."""
     t, h = np.asarray(temp_c) * 9 / 5 + 32, np.asarray(rh)
-    emc = np.select([h < 10, h <= 50], [0.03229 + 0.281073 * h - 0.000578 * h * t,
-                                        2.22749 + 0.160107 * h - 0.01478 * t],
-                    21.0606 + 0.005565 * h**2 - 0.00035 * h * t - 0.483199 * h)
-    return np.maximum(emc, 1.0) / 100
+    return np.select([h < 10, h <= 50], [0.03229 + 0.281073 * h - 0.000578 * h * t,
+                                           2.22749 + 0.160107 * h - 0.01478 * t],
+                     21.0606 + 0.005565 * h**2 - 0.00035 * h * t - 0.483199 * h)
+
+
+def dead_moisture(temp_c, rh):
+    """The same as a fraction, at least 1 % so the spread model never gets a dry-as-nothing fuel."""
+    return np.maximum(equilibrium_moisture(temp_c, rh), 1.0) / 100
 
 
 def slope_aspect(elev):
