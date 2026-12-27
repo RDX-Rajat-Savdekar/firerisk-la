@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LA County fire data</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="vendor/maplibre-gl-6.23.1/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="map-area">
+  <div id="map" aria-label="Map of Los Angeles County in 1 km squares"></div>
+  <div id="legend" aria-live="polite"></div>
+</main>
+<aside>
+  <h1>LA County fire data</h1>
+  <p class="sub">What was forecast and what satellites saw, per 1 km square. Not a prediction.</p>
+
+  <div id="modes" role="group" aria-label="What to show">
+    <button id="mode-data" type="button" aria-pressed="true">Daily data</button>
+    <button id="mode-spread" type="button" aria-pressed="false">Fire spread</button>
+  </div>
+  <p id="message" role="status" hidden></p>
+
+  <div id="data-panel">
+  <div id="dates">
+    <button id="prev" type="button" aria-label="Previous day">&larr;</button>
+    <input id="date" type="date" aria-label="Date (Los Angeles)">
+    <button id="next" type="button" aria-label="Next day">&rarr;</button>
+  </div>
+
+  <div id="where"><span id="place">Click a square on the map to read it.</span>
+    <button id="clear" type="button" hidden>Clear</button></div>
+
+  <form id="layers"></form>
+  <label class="check"><input id="outline" type="checkbox" checked> Outline squares where fire was seen</label>
+
+  <section id="top" hidden><h2 id="top-title"></h2><ol id="top-list"></ol></section>
+  <section id="notes" hidden><h2>Read with care</h2><ul id="notes-list"></ul></section>
+  </div>
+
+  <div id="spread-panel" hidden>
+    <h2>Start a fire</h2>
+    <p id="spot">Click the map where it starts.</p>
+    <div class="fields">
+      <label>Time <select id="fire-start"></select></label>
+      <label>Length <select id="fire-hours"><option value="3">3 hours</option><option value="6" selected>6 hours</option><option value="12">12 hours</option></select></label>
+    </div>
+    <button id="run" type="button" disabled>Run 10 simulations</button>
+    <div id="result" hidden>
+      <label for="hour" id="hour-label"></label>
+      <input id="hour" type="range" min="1" step="1">
+    </div>
+    <h2>Tested on real fires</h2>
+    <p class="source">Match with the new ground satellites saw, 0 to 100%. The ring is a plain rival: same area, spread evenly.</p>
+    <table id="tests"><thead><tr><th scope="col">Period</th><th scope="col">Model</th><th scope="col">Ring</th></tr></thead><tbody></tbody></table>
+    <p id="test-note" hidden></p>
+    <h2>Read with care</h2>
+    <ul id="spread-limits"></ul>
+  </div>
+</aside>
+<div id="tip" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

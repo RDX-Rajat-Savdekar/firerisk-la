@@ -1,0 +1,32 @@
+[project]
+name = "firerisk"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "geopandas",
+    "shapely",
+    "pyproj",
+    "pandas",
+    "pyarrow",
+    "requests",
+    "rasterio",
+    "rioxarray",
+    "xarray",
+    "herbie-data",
+    "cfgrib",
+    "eccodes",
+    "exactextract",
+    "fastapi>=0.168.5",
+    "uvicorn>=0.58.0",
+    "pyretechnics>=2026.12.23",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.2",
+    "pytest",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

@@ -1,0 +1,57 @@
+# Results: real-data run, target dates 2025-01-07 to 2025-01-09
+
+## Inputs (data/raw, each with provenance sidecar)
+- Boundary: Census cb_2024_us_county_500k.zip (11,626,066 bytes).
+- HRRR: 72 forecast hours, 18 UTC run of D-1 (dry-run 646 MB).
+- LANDFIRE: USGS public ImageServers, clipped to the county at native 30 m (tiles in data/raw/landfire_tiles, mosaics in data/processed/landfire). No full CONUS zips.
+- FIRMS: VIIRS SP, S-NPP + NOAA-20 + NOAA-21, local days 2025-01-01 to 2025-01-31 (all 31 complete).
+
+## Grid and static layers
+- 10,995 cells of 1 km (cells touching the county, islands included); 0 nulls in static_cells.
+- Elevation -1 to 2930 m; mean slope 0 to 41 deg; canopy cover 0 to 57 % (county mean 3.6 %).
+- Commonest fuel: 91 urban 3436 cells, 122 grass-shrub 2206, 145 shrub 1655.
+
+## Weather (weather_daily: 32,985 rows = 10,995 x 3, no nulls), min / median / max over cells
+
+| date | wind m/s | gust m/s | VPD kPa | RH min % | Tmax C |
+|---|---|---|---|---|---|
+| 01-07 | 3.3 / 11.7 / 24.8 | 9.0 / 21.2 / 34.8 | 0.26 / 1.42 / 2.42 | 7 / 13 / 67 | -2.6 / 14.8 / 23.0 |
+| 01-08 | 6.3 / 14.0 / 24.6 | 12.9 / 25.1 / 38.0 | 0.35 / 1.61 / 2.84 | 1 / 8 / 37 | -2.4 / 15.6 / 24.6 |
+| 01-09 | 2.5 / 9.5 / 28.3 | 3.6 / 14.8 / 39.3 | 0.46 / 1.80 / 3.17 | 1 / 10 / 68 | -0.4 / 17.7 / 25.8 |
+
+Jan 7 cells near the fire areas (day-ahead forecast): Palisades gust 23.7 m/s, VPD 1.95 kPa, RH 10 %; Eaton gust 33.0 m/s, VPD 1.06 kPa, RH 16 %.
+
+## Detections joined to the grid (confidence n and h, vegetation type only)
+
+| date | cells with a detection | detections | max FRP MW | dropped outside grid (cell-days) | median gust in those cells m/s | median VPD kPa |
+|---|---|---|---|---|---|---|
+| 01-07 | 18 | 130 | 404 | 0 | 23.7 | 1.95 |
+| 01-08 | 229 | 2954 | 767 | 1 | 31.3 | 2.03 |
+| 01-09 | 130 | 1198 | 418 | 1 | 17.0 | 2.29 |
+
+- Whole month: 622 cell-days, 611 inside the grid.
+- Fuel in fire cells: mostly 145 (shrub) and 91 (urban, i.e. structures or mixed cells).
+
+## Limits
+- Three days of one extreme event: no model, no skill claim.
+- Detections are not ignitions; cells with fire on D-1 should be separated from new fire before training.
+- Weather was not compared with station observations.
+
+# Results: fire spread against VIIRS, January 2025
+
+`python -m firerisk.backtest`: 20 runs per test, new ground only. Overlap = shared area / combined area.
+
+| Test | Hours | New ground seen, ha | Model burned, ha | Model overlap | Ring overlap | Model found | Of model, right |
+|---|---|---|---|---|---|---|---|
+| Palisades 1 | 13.2 | 9,340 | 1,562 | 0.17 | 0.13 | 17 % | 100 % |
+| Palisades 2 | 11.3 | 304 | 3,311 | 0.06 | 0.05 | 70 % | 6 % |
+| Palisades 3 | 12.8 | 415 | 4,952 | 0.08 | 0.08 | 94 % | 8 % |
+| Palisades 4 | 10.9 | 527 | 4,890 | 0.10 | 0.09 | 92 % | 10 % |
+| Eaton 1 | 10.4 | 1,729 | 1,790 | 0.22 | 0.21 | 37 % | 36 % |
+| Eaton 2 | 13.7 | 430 | 4,440 | 0.09 | 0.10 | 97 % | 9 % |
+| Eaton 3 | 10.9 | 986 | 3,308 | 0.22 | 0.16 | 78 % | 23 % |
+
+- Weak: average overlap 0.13 against 0.12 for a plain ring; better in five tests, slightly worse in two (Palisades 3, Eaton 2). Seven windows from two fires are not independent.
+- During the wind-driven first night it burned about a sixth of the ground seen. No embers, no burning buildings and smooth 3 km wind are likely reasons; none was tested.
+- Later it burned far too much. Nobody fights the fire in this model, which is a likely reason; not tested.
+- 35 % of the missed ground in Palisades 1, and 66 % in Eaton 1, is fuel code 91 (urban), which cannot burn here. This is the gap town fire models are made for.
