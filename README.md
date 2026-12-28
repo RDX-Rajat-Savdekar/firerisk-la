@@ -34,7 +34,7 @@ flowchart LR
 ## Results so far
 
 - **Trained models did not beat a simple index when it mattered.** On held-out dates in 2025, the plain Fosberg fire weather index had
-  57% of newly burning squares in its riskiest 5%; the best trained model had about 15%. On the six days with ten or more newly
+  58% of newly burning squares in its riskiest 5%; the best trained model had about 15%. On the six days with ten or more newly
   burning squares, the index ranked squares at 0.70 and the models at 0.54 to 0.56 (0.5 is a coin toss). On small days the models were
   better, 0.75 to 0.81 against 0.39; part of that is places where fire was already seen in the past month (0.72 alone).
 - **How far to trust that:** 75 days of one year, picked partly because they had fires, and 56% of the newly burning squares fall on

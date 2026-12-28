@@ -41,7 +41,7 @@ def rank_one(df: pd.DataFrame, score: str, big_day: int = BIG_DAY) -> dict:
         if 0 < n < len(day):
             (big if n >= big_day else small).append(roc_auc_score(day["y_true"], day[score]))
     mean = lambda v: round(float(np.mean(v)), 3) if v else None
-    return {"top_5pct_all_days": round(top_share(y, s), 3), "pr_auc_all_days": round(float(average_precision_score(y, s)), 4),
+    return {"top_5pct_all_days": round(top_share(y, s), 4), "pr_auc_all_days": round(float(average_precision_score(y, s)), 4),
             "within_day_auc_small_days": mean(small), "within_day_auc_big_days": mean(big),
             "n_small_days": len(small), "n_big_days": len(big)}
 

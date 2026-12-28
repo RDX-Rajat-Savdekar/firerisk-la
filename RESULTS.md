@@ -75,7 +75,7 @@ Rebuild, in this order: `firerisk.hrrr_compact --stratified-2025` (transfers abo
 
 | Score, newly burning squares | In riskiest 5% of the year | Ranking within small days (47) | Ranking within big days (6) |
 |---|---|---|---|
-| Fosberg index, untouched | 57 % | 0.39 | 0.70 |
+| Fosberg index, untouched | 58 % | 0.39 | 0.70 |
 | Fire seen here in the last 30 days | 15 % | 0.72 | 0.50 |
 | Logistic regression | 9 % | 0.74 | 0.54 |
 | LightGBM | 15 % | 0.80 | 0.56 |
