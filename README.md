@@ -2,27 +2,27 @@
 
 **For each 1 km square of Los Angeles County: how likely is a satellite fire detection tomorrow?**
 
-[![The January 2025 windstorm, hour by hour, over the county](docs/media/hours.gif)](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@main/demo/firerisk-demo.mp4)
+[![The January 2025 windstorm, hour by hour, over the county](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@9240181bdc650cb27b641a5259c318f77c41aa59/docs/media/hours.gif)](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@9240181bdc650cb27b641a5259c318f77c41aa59/demo/firerisk-demo.mp4)
 
-| ▶ [Watch it work, 1 minute](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@main/demo/firerisk-demo.mp4) | ▶ [The idea explained, 2 minutes, with sound](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@main/demo/firerisk-explainer.mp4) |
+| ▶ [Watch it work, 1 minute](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@9240181bdc650cb27b641a5259c318f77c41aa59/demo/firerisk-demo.mp4) | ▶ [The idea explained, 2 minutes, with sound](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@9240181bdc650cb27b641a5259c318f77c41aa59/demo/firerisk-explainer.mp4) |
 |---|---|
-| [![Play the demo](docs/media/watch-demo.png)](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@main/demo/firerisk-demo.mp4) | [![Play the explainer](docs/media/watch-explainer.png)](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@main/demo/firerisk-explainer.mp4) |
+| [![Play the demo](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@9240181bdc650cb27b641a5259c318f77c41aa59/docs/media/watch-demo.png)](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@9240181bdc650cb27b641a5259c318f77c41aa59/demo/firerisk-demo.mp4) | [![Play the explainer](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@9240181bdc650cb27b641a5259c318f77c41aa59/docs/media/watch-explainer.png)](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@9240181bdc650cb27b641a5259c318f77c41aa59/demo/firerisk-explainer.mp4) |
 
 ## Tested on the real Palisades fire
 
 Blue is what satellites saw burn, brown is the model.
 
-![The simulator against the real Palisades fire: blue is what satellites saw burn](docs/media/palisades.png)
+![The simulator against the real Palisades fire: blue is what satellites saw burn](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@9240181bdc650cb27b641a5259c318f77c41aa59/docs/media/palisades.png)
 
 ## Start a fire, watch 10 simulations
 
 Darkest is where the fire arrives first.
 
-![A simulated fire growing hour by hour](docs/media/spread.gif)
+![A simulated fire growing hour by hour](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@9240181bdc650cb27b641a5259c318f77c41aa59/docs/media/spread.gif)
 
 ## Where town meets wild land
 
-![Every square as wild land, town edge or city](docs/media/town-edge.png)
+![Every square as wild land, town edge or city](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@9240181bdc650cb27b641a5259c318f77c41aa59/docs/media/town-edge.png)
 
 ## The honest result
 
