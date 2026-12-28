@@ -74,3 +74,5 @@ Every choice with its alternatives: [DECISIONS.md](DECISIONS.md). Known problems
 **Not for safety decisions.** The simulator does not burn buildings, throw embers or model firefighting. It uses
 [pyretechnics](https://pypi.org/project/pyretechnics/) under EPL 2.0 with the Commons Clause, which does not allow selling it.
 Map: MapLibre GL, OpenFreeMap, © OpenMapTiles, data from OpenStreetMap.
+
+My code is under the [MIT licence](LICENSE). Libraries (pyretechnics above all), map data and source data keep their own terms.
