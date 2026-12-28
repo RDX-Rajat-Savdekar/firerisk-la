@@ -19,6 +19,8 @@ user would, compares what the page shows with what the API returns, and exits 1 
 | Hour by hour | legend counts add up to every square; play moves the clock; a clicked square shows the API's number |
 | Daily data | legend counts add up; a day without weather says so and draws no zero |
 | Fire spread | a clicked fire returns; area grows with the slider; a city click is refused in words |
+| Scorecard | the ranking table shows the API's numbers; test predictions can be drawn on the map |
+| Town edge | the four classes add up to every square |
 | Phone width | nothing scrolls sideways |
 
-**Gotchas.** The first simulation after a start takes about 12 s (workers load). A city or lake click is refused on purpose.
+**Gotchas.** Check first that the port is free (`lsof -iTCP:8017`): an old server there answers with old code.  The first simulation after a start takes about 12 s (workers load). A city or lake click is refused on purpose.

@@ -63,7 +63,7 @@ await page.waitForFunction(() => /Strongest gust/.test(document.querySelector("#
 await page.waitForTimeout(1200);
 claim(await legendSum() === total, "daily data: the legend counts every square");
 await shot("4-daily");
-await page.fill("#date", "2025-01-20");
+await page.fill("#date", "2025-01-14");
 await page.waitForFunction(() => /No weather forecast/.test(document.querySelector("#message").textContent));
 claim(await legendSum() === total && /no data/.test(await text("legend")) && !/under 10/.test(await text("legend")), "a day without weather is all 'no data', not zero");
 
@@ -88,6 +88,28 @@ await shot("6-spread-hours");
 await page.locator("#hour").fill("3");
 const early = await acres();
 claim(end[0] > early[0] && end[1] >= end[0], `the fire grows and "half agree" is the larger area: ${early} then ${end}`);
+
+// Scorecard
+await page.click("#mode-scorecard");
+await page.locator("#rank-table").waitFor();
+const rank = (await api("/scorecard/ranking")).targets.y_new_ignition.scores;
+const shownRank = await page.locator("#rank-table tbody tr").evaluateAll((rows) => rows.map((r) => r.cells[3].textContent));
+claim(shownRank.join() === Object.values(rank).map((r) => r.within_day_auc_big_days.toFixed(2)).join(), `scorecard: the ranking table shows the API's numbers (${shownRank})`);
+await page.locator("#scorecard-panel button").click();
+await page.waitForFunction(() => /Prob/.test(document.querySelector("#legend").textContent));
+await page.waitForTimeout(800);
+await shot("8-scorecard");
+await page.locator("#rank-table").scrollIntoViewIfNeeded();
+await shot("9-ranking");
+
+// Town edge
+await page.click("#mode-wui");
+await page.locator("#wui-panel button").click();
+await page.waitForFunction(() => /wildland/.test(document.querySelector("#legend").textContent));
+await page.waitForTimeout(800);
+const kinds = (await api("/wui/summary")).class_counts;
+claim(Object.values(kinds).reduce((a, b) => a + b, 0) === total, "town edge: the classes add up to every square");
+await shot("10-town-edge");
 
 // Phone
 await page.setViewportSize({ width: 375, height: 812 });

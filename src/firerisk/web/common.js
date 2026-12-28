@@ -14,6 +14,12 @@ export const svg = (tag, attributes = {}, ...children) => {
   return node;
 };
 
+export async function get(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
+  return r.json();
+}
+
 /** Legend rows for fixed class limits: `has` says which values belong to a row. */
 export function bands({ breaks, colors = RAMP, low }, unit) {
   const ramp = low ? [...colors].reverse() : colors;

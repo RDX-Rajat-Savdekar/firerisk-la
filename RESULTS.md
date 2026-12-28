@@ -67,3 +67,31 @@ The index was high nearly everywhere, so it hardly separates the squares that bu
 - During the wind-driven first night it burned about a sixth of the ground seen. No embers, no burning buildings and smooth 3 km wind are likely reasons; none was tested.
 - Later it burned far too much. Nobody fights the fire in this model, which is a likely reason; not tested.
 - 35 % of the missed ground in Palisades 1, and 66 % in Eaton 1, is fuel code 91 (urban), which cannot burn here. This is the gap town fire models are made for.
+
+# Results: trained models, 75 days of 2025
+
+Rebuild, in this order: `firerisk.hrrr_compact --stratified-2025` (transfers about 15 GB), then `firerisk.wui`, `firerisk.features`, `firerisk.train`, `firerisk.ranking`.
+824,625 square-days, 478 newly burning. Predictions are for dates the model did not train on (four blocks of dates).
+
+| Score, newly burning squares | In riskiest 5% of the year | Ranking within small days (47) | Ranking within big days (6) |
+|---|---|---|---|
+| Fosberg index, untouched | 57 % | 0.39 | 0.70 |
+| Fire seen here in the last 30 days | 15 % | 0.72 | 0.50 |
+| Logistic regression | 9 % | 0.74 | 0.54 |
+| LightGBM | 15 % | 0.80 | 0.56 |
+| Blend of the three | 14 % | 0.81 | 0.54 |
+
+- Ranking is the chance that a burning square scores above another square on the same day; 0.5 is a coin toss.
+- The first version of this table compared the models with an index refitted in every fold. That spoiled its order across days (0.4 % in the top 5 %) and made the models look better than it.
+- Leaving one period out gives the same answer: refitted index 0.0062 average precision, LightGBM 0.0028, blend 0.0037.
+- The 75 days include every 2025 day with five or more burning squares, plus the days around them. The base rate is therefore higher than in a normal year, and the stated chances do not carry over.
+- Two days (January 8 and 22) hold 56 % of the newly burning squares. Blocks are not forward in time: a model may train on later dates.
+- The blend is a fixed mix. No calibration step is fitted.
+
+# Results: fire spread with Hughes added
+
+`python -m firerisk.spread_diagnostics`. Nine windows, three fires. Mean overlap 0.106 against 0.092 for the ring; better in 6 of 9.
+
+- Hughes: overlap below 0.01 in both windows. Little new ground was seen (30 and 40 ha) and the model burned over 7,400 ha each time.
+- Ground within 5 km of the starting fire, 4.2 % of which burned: where 99.6 % of runs burned it, 12 % burned; where almost none did, 2.8 % did.
+- Missed ground means burned but reached by fewer than half the runs. City share: Palisades 1 27 %, Eaton 1 59 %. The table above counts ground reached by under 10 % of runs, so its shares differ (35 % and 66 %).

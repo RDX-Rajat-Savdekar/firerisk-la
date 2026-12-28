@@ -23,8 +23,15 @@ from fastapi.staticfiles import StaticFiles
 from firerisk.grid import cells_from_ids
 from firerisk.hourly_api import router as hourly_router
 from firerisk.landfire import SERVICES
+from firerisk.routers.landfire import make_landfire_router
+from firerisk.routers.metadata import make_metadata_router
+from firerisk.routers.predictions import make_predictions_router
+from firerisk.routers.scorecard import make_scorecard_router
+from firerisk.routers.wfigs import make_wfigs_router
+from firerisk.routers.wui import make_wui_router
 from firerisk.spread_api import router as spread_router
 from firerisk.static import PROCESSED
+from firerisk.storage import LocalStorage, storage_from_env
 
 WEB = Path(__file__).with_name("web")
 LOCAL_TZ = "America/Los_Angeles"
@@ -158,8 +165,9 @@ def described(name: str, value, group_status: str) -> dict:
 
 def create_app(processed: Path = PROCESSED) -> FastAPI:
     tables = Tables(processed)
-    app = FastAPI(title="firerisk-la", description="Fire weather, fuels and detections per 1 km cell in "
-                  "Los Angeles County. Inputs, observations and a published weather index: no trained model, no risk score.")
+    storage = LocalStorage(processed) if processed != PROCESSED else storage_from_env(processed)
+    app = FastAPI(title="firerisk-la", description="Fire weather, fuels, WUI analysis, detections, "
+                  "held-out ML predictions, and physics spread checks per 1 km cell in Los Angeles County.")
     app.add_middleware(GZipMiddleware, minimum_size=1000)
 
     @app.get("/health")
@@ -170,7 +178,9 @@ def create_app(processed: Path = PROCESSED) -> FastAPI:
             return {"days": len(days), "first": days[0] if days else None, "last": days[-1] if days else None}
 
         coverage = tables.coverage
-        return {"status": "ok", "model": None, "cells": len(tables.static),
+        model_name = "ensemble_oof" if storage.exists("artifacts/scorecard.json") else None
+        return {"status": "ok", "model": model_name, "storage_backend": storage.backend_name,
+                "cells": len(tables.static),
                 "weather": span(tables.weather.target_date),
                 "detections": span(coverage.local_date[coverage.complete.astype(bool)])}
 
@@ -217,5 +227,11 @@ def create_app(processed: Path = PROCESSED) -> FastAPI:
 
     app.include_router(hourly_router(processed, tables.static.index))
     app.include_router(spread_router(processed))
+    app.include_router(make_landfire_router(storage, tables))
+    app.include_router(make_wui_router(storage))
+    app.include_router(make_predictions_router(storage))
+    app.include_router(make_scorecard_router(storage))
+    app.include_router(make_wfigs_router())
+    app.include_router(make_metadata_router(storage, tables))
     app.mount("/", StaticFiles(directory=WEB, html=True))  # the map screen; last, so it cannot hide the API
     return app

@@ -128,3 +128,30 @@ Alternatives: only the chance at one hour. Reason: "when does it get here" is th
 ## Delivery: Docker and GitHub Actions (status: proposed)
 Choice: every pull request runs the tests and builds the image; the image holds code only, and data is mounted. The browser check runs by hand, because it needs the data.
 Alternatives: data inside the image (about 1 GB, and harder to update); no automation. Reason: a clean machine proves the project does not depend on this laptop. Change if: it is deployed.
+
+## Compact HRRR backfill (status: proposed)
+Choice: keep the three raw Jan 7–9 2025 CONUS GRIB2 files (616 MB) unmodified; store subsequent 2025 stratified backfill days as cropped LA-County Zstd Parquet (~0.7 MB/day across the 1,320 unique HRRR 3 km points that map to the 10,995 cells) with per-day JSON provenance manifests in `data/raw/hrrr_manifests/`.
+Alternatives: store full CONUS GRIB2s (~210 MB/day = ~77 GB/year); drop provenance metadata. Reason: 300× smaller on disk while keeping source URLs, SHA-256 hashes, valid times, and issued times for every lead. Change if: a wider California domain is needed.
+
+## Storage backend abstraction (status: proposed)
+Choice: `firerisk.storage.StorageBackend` Protocol with `LocalStorage` (atomic write + traversal guard, default) and lazy `GCSStorageAdapter` selected via `FIRERISK_STORAGE_URI=gs://bucket/prefix`.
+Alternatives: hardcode local `Path` everywhere; bundle `google-cloud-storage` unconditionally. Reason: cloud-ready architecture with zero fake credentials and zero unused core dependencies.
+
+## WUI features from 30 m LANDFIRE code 91 (status: proposed)
+Choice: compute per-cell urban fraction, burnable fraction, Euclidean distance to urban/burnable pixels, shared 30 m interface edge density, fuel entropy, and 3 km neighborhood fractions from `LF2024_FBFM40_LAclip.tif`.
+Alternatives: ignore urban cells entirely; download parcel-level building footprints immediately. Reason: zero extra download, quantifies the exact urban-interface gap where Rothermel halts (35–89% of missed fire ground across Jan 2025 windows). Clearly documented as a remote-sensing land-cover proxy, not building-level fuel or roof data.
+
+## Multi-model ML evaluation & banned accuracy (status: proposed)
+Choice: enforce SP-only labels (`stream == "SP"`, `complete == True`), `LF2024` vintage guard (`>= 2025-01-01`), conservative D-2 antecedent fire cutoff, separate `y_active_fire` vs `y_new_ignition` targets, chronological block CV with 2-day embargo + Leave-One-Event-Out CV. (The blocks are held out in turn, so training can include later dates; leaving one event out has no gap between periods.) Report PR-AUC, ROC-AUC, Brier, BSS, quantile ECE, Top-K% capture, and Predicted/Observed Area Ratio. Ban accuracy. Include one clearly labeled leaky random-split row strictly as an anti-pattern comparison.
+Alternatives: random pixel k-fold; accuracy; tuned class weights without recalibration. Reason: rare-event wildfires make accuracy meaningless and random splits hide spatial/temporal leakage.
+
+## Docker runtime OpenMP library (status: proposed)
+Choice: add `libgomp1` to `Dockerfile` runtime stage so `lightgbm` imports cleanly on `python:3.13-slim`.
+Alternatives: omit LightGBM from container. Reason: container smoke checks should cover the full modeling stack.
+
+## Compare trained models with the untouched index (status: proposed)
+Choice: `firerisk.ranking` ranks the raw Fosberg index beside the models, across the year and within each day, with small and big fire days apart.
+Alternatives: only the refitted index; one number for the whole year. Reason: refitting per fold spoiled the index's order and hid that it does better on big days. Change if: more years give more big days.
+
+## Which ground counts when scoring the spread chances (status: proposed)
+Choice: all ground within 5 km of the starting fire. Alternatives: only ground that burned or that some run reached. Reason: the second leaves out correct "will not burn" ground, so low chances look wrong about 80 % of the time. Change if: fires jump further than 5 km.

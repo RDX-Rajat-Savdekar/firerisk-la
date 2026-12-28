@@ -1,7 +1,9 @@
 import * as maplibre from "./vendor/maplibre-gl-6.23.1/maplibre-gl.mjs";
 import { $, RAMP, bands, el } from "./common.js";
 import { setupHours } from "./hours.js";
+import { createScorecardPanel } from "./scorecard.js";
 import { setupSpread } from "./spread.js";
+import { createWuiPanel } from "./wui.js";
 
 const BASEMAP = "https://tiles.openfreemap.org/styles/positron"; // no key; roads and place names only
 const MAINLAND = [[-118.95, 33.68], [-117.64, 34.84]];
@@ -327,16 +329,44 @@ function choose(id) {
 }
 const place = (id) => { const [lon, lat] = centres.get(id); return { id, lon, lat }; };
 
-let spread, hours, centres;
+let spread, hours, centres, scorecardPanel, wuiPanel;
+const ALL_MODES = ["hours", "data", "spread", "scorecard", "wui"];
+
+async function paintCustomOverlay(valuesByCell, colorFn, observedSet = new Set(), legendStops = null, caption = "") {
+  const base = await get(`cells?layer=elev_mean_m&date=${state.date}`);
+  const features = base.features.map((f) => {
+    const val = valuesByCell[String(f.id)];
+    const color = colorFn(val);
+    return { ...f, properties: { cell_id: f.id, color, has: val != null, fire: observedSet.has(f.id) } };
+  });
+  map.getSource("cells").setData(collection(features));
+  map.setPaintProperty("cells", "fill-color", ["get", "color"]);
+  map.setPaintProperty("cells", "fill-opacity", 0.78);
+  map.setLayoutProperty("cells", "visibility", "visible");
+  map.setLayoutProperty("missing", "visibility", "none");
+  map.setLayoutProperty("fires", "visibility", observedSet.size ? "visible" : "none");
+  if (observedSet.size) {
+    map.getSource("fires").setData(collection(features.filter((f) => f.properties.fire)));
+  }
+  if (legendStops) {
+    const table = el("table", {}, el("caption", { textContent: caption }));
+    legendStops.forEach(([, col, lbl]) => {
+      const k = el("span", { className: "key" }); k.style.background = col;
+      table.append(el("tr", {}, el("td", {}, k, lbl)));
+    });
+    $("legend").replaceChildren(table);
+  }
+}
+
 async function setMode(mode) {
   if (state.mode === "spread" && mode !== "spread") map.fitBounds(MAINLAND, { padding: 12, duration: 0 }); // the simulator zooms in
   state.mode = mode;
   $("message").hidden = true;
-  for (const m of ["hours", "data", "spread"]) {
+  for (const m of ALL_MODES) {
     $(`mode-${m}`).setAttribute("aria-pressed", m === mode);
     $(`${m}-panel`).hidden = m !== mode;
   }
-  for (const [id, modes] of Object.entries({ cells: ["data"], missing: ["data"], fires: ["hours", "data"], picked: ["hours", "data"], "picked-halo": ["hours", "data"] }))
+  for (const [id, modes] of Object.entries({ cells: ["data", "scorecard", "wui"], missing: ["data"], fires: ["hours", "data", "scorecard"], picked: ["hours", "data"], "picked-halo": ["hours", "data"] }))
     map.setLayoutProperty(id, "visibility", modes.includes(mode) ? "visible" : "none");
   firesShown = undefined;
   spread.show(mode === "spread");
@@ -344,6 +374,16 @@ async function setMode(mode) {
   if (state.mode !== mode) return; // another button was pressed meanwhile
   if (!centres?.has(state.cell) && mode === "hours") state.cell = null;
   await hours.show(mode === "hours", mode === "hours" && state.cell ? place(state.cell) : null).catch(fail);
+  if (mode === "scorecard") {
+    $("legend").replaceChildren();
+    await scorecardPanel.show().catch(fail);
+    return;
+  }
+  if (mode === "wui") {
+    $("legend").replaceChildren();
+    await wuiPanel.show().catch(fail);
+    return;
+  }
   if (state.mode === mode) await go();
 }
 
@@ -380,8 +420,17 @@ async function main() {
   spread = setupSpread(map, fail);
   hours = setupHours(map, { get, scales: HOUR_SCALES, start: { hour: state.hour, variable: state.show }, onFires: showFires,
     onHour: (hour, show) => { Object.assign(state, { hour, show }); remember(); } });
+  scorecardPanel = createScorecardPanel({
+    onPaintOverlay: (data, colorFn, stops) => paintCustomOverlay(data.values, colorFn, new Set(data.observed_cells || []), stops, `OOF Prob (${data.date})`),
+  });
+  wuiPanel = createWuiPanel({
+    onPaintWui: (data, palette) => {
+      const stops = Object.entries(palette).filter(([k]) => k !== "missing").map(([k, col]) => [k, col, k.replace("_", " ")]);
+      paintCustomOverlay(data.values, (v) => palette[v] || palette.missing, new Set(), stops, "WUI Class (30 m)");
+    },
+  });
   listen();
-  for (const m of ["hours", "data", "spread"]) $(`mode-${m}`).addEventListener("click", () => setMode(m));
+  for (const m of ALL_MODES) $(`mode-${m}`).addEventListener("click", () => setMode(m));
   await setMode(state.mode);
 }
 
