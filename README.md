@@ -31,12 +31,18 @@ flowchart LR
   P --> T[Backtest against<br>real fires] --> API
 ```
 
-## Results so far
+## Showcase v2 results (2025 SP-only benchmark, 75 stratified days)
 
-- **Spread, on Palisades and Eaton (January 2025):** overlap with the newly burned ground averaged 0.13, against 0.12 for a
-  plain ring of the same area. Better in 5 of 7 periods, slightly worse in 2. That is barely better than the plain ring.
-- **Fire weather index:** high over almost the whole county on those days, inside and outside the fires, so it says "a
-  dangerous day" far better than "this square". Numbers in [RESULTS.md](RESULTS.md).
+Every metric is measured out-of-fold with zero leakage (`issued_utc < target_date`, conservative D-2 fire history, `LF2024` vintage guard, SP-only vegetation labels). **Accuracy is deliberately banned** because predicting all zeros exceeds 99.8% accuracy while missing every fire.
+
+- **ML forecasting (`y_active_fire`, full features, temporal block CV):** Ensemble (Cal) achieves **PR-AUC `0.0137`** (**17×** climatology `0.0008`, **6.8×** Fosberg FWI `0.0020`), **BSS `+0.0044`**, **Top-5% capture `22.5%`**, and `ECE = 0.00081`.
+- **New ignitions only (`y_new_ignition`, excluding D-1 active ring):** Persistence collapses (`PR-AUC 0.0008`, `BSS -1.2670`), while LightGBM reaches **`PR-AUC 0.0029–0.0031`** (**6×** base rate, nearly **2×** Fosberg FWI `0.0017`) and HistGBM captures **`15.5–16.7%`** of new ignitions in the top 5% riskiest cells.
+- **Why random splits lie (anti-pattern demo):** Random pixel k-fold inflates LightGBM PR-AUC **7.4×** on active fire (`0.0873` vs `0.0118`) and **9.8×** on new ignitions (`0.0283` vs `0.0029`) via spatial/temporal autocorrelation leakage.
+- **Physics spread reliability (7 real windows, Palisades & Eaton):** Mean new-ground IoU **`0.134`** vs equal-area ring **`0.117`** (better in 5 of 7). Pooled union **Brier `0.6556`**: when **99.5%** of runs agree a pixel burns, only **20.1%** burned in VIIRS (**5× overconfident**); `<10%` predicted burned **84.1%** of the time.
+- **WUI / urban gap (`fuel == 91`, 12.2M native 30 m pixels):** **34.6%** of missed ground in Palisades 1 and **66.1%** in Eaton 1 is classified urban (unburnable in Rothermel), highlighting where house-to-house spread models are needed.
+- **HRRR vs ASOS wind bias (`16,998` station-hours across 11 LA stations):** Reproduces published downslope bias — HRRR **overpredicts light winds** (`+0.63 m/s` at `<3 m/s`) and **underpredicts strong winds** (`-2.90 m/s` at `≥8 m/s`).
+
+Interactive single-file interview slide deck (generated directly from JSON artifacts): [docs/slides.html](docs/slides.html).
 
 ## Rules the code keeps
 

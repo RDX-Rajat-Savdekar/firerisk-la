@@ -1,0 +1,64 @@
+"""Unit tests for Showcase v2 modules: storage backend, LF2024 vintage guard, SP-only guard, and new API routers."""
+from __future__ import annotations
+
+import json
+from datetime import date
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from firerisk.features import _assert_lf2024_vintage, _assert_sp_only
+from firerisk.storage import LocalStorage, storage_from_env
+from firerisk.wui import _wui_class
+import numpy as np
+
+
+def test_local_storage_roundtrip_and_traversal_guard(tmp_path: Path):
+    st = LocalStorage(tmp_path)
+    st.write_bytes("artifacts/hello.json", json.dumps({"ok": True}).encode("utf-8"))
+    assert st.exists("artifacts/hello.json")
+    assert st.read_json("artifacts/hello.json") == {"ok": True}
+    assert st.list_prefix("artifacts") == ["artifacts/hello.json"]
+    info = st.stat("artifacts/hello.json")
+    assert info is not None and info["size_bytes"] > 0 and info["backend"] == "local"
+
+    with pytest.raises(ValueError, match="traversal"):
+        st.read_bytes("../../etc/passwd")
+
+
+def test_storage_from_env_defaults_to_local(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.delenv("FIRERISK_STORAGE_URI", raising=False)
+    st = storage_from_env(tmp_path)
+    assert isinstance(st, LocalStorage)
+    assert st.backend_name == "local"
+
+
+def test_lf2024_vintage_guard_blocks_pre_2025():
+    with pytest.raises(ValueError, match="LF2024"):
+        _assert_lf2024_vintage([date(2024, 12, 31), date(2025, 1, 1)])
+    # 2025+ passes cleanly
+    _assert_lf2024_vintage([date(2025, 1, 1), date(2025, 12, 31)])
+
+
+def test_sp_only_guard_drops_nrt_and_incomplete():
+    cov = pd.DataFrame([
+        {"local_date": "2025-01-01", "satellite_id": "SNPP", "stream": "SP", "complete": True},
+        {"local_date": "2025-01-01", "satellite_id": "NOAA20", "stream": "SP", "complete": True},
+        {"local_date": "2025-01-02", "satellite_id": "SNPP", "stream": "NRT", "complete": True},
+        {"local_date": "2025-01-03", "satellite_id": "SNPP", "stream": "SP", "complete": False},
+    ])
+    kept, dropped = _assert_sp_only(cov, [date(2025, 1, 1), date(2025, 1, 2), date(2025, 1, 3), date(2025, 1, 4)])
+    assert kept == [date(2025, 1, 1)]
+    assert any("non_sp" in d for d in dropped)
+    assert any("incomplete" in d for d in dropped)
+    assert any("missing_coverage" in d for d in dropped)
+
+
+def test_wui_class_assignment():
+    classes = _wui_class(
+        np.array([0.0, 0.35, 0.90, 0.02]),
+        np.array([0.95, 0.55, 0.02, 0.05]),
+        np.array([1500.0, 120.0, 800.0, 2000.0]),
+    )
+    assert classes == ["wildland", "wui_interface", "urban_core", "non_burnable"]

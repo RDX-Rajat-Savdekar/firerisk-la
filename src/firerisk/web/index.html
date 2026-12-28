@@ -25,9 +25,11 @@
   <p class="sub">What was forecast and what satellites saw, per 1 km square. Not a prediction.</p>
 
   <div id="modes" role="group" aria-label="What to show">
-    <button id="mode-hours" type="button" aria-pressed="true">Hour by hour</button>
-    <button id="mode-data" type="button" aria-pressed="false">Daily data</button>
-    <button id="mode-spread" type="button" aria-pressed="false">Fire spread</button>
+    <button id="mode-hours" type="button" aria-pressed="true">Hours</button>
+    <button id="mode-data" type="button" aria-pressed="false">Daily</button>
+    <button id="mode-spread" type="button" aria-pressed="false">Spread</button>
+    <button id="mode-scorecard" type="button" aria-pressed="false">Scorecard</button>
+    <button id="mode-wui" type="button" aria-pressed="false">WUI</button>
   </div>
   <p id="message" role="status" hidden></p>
 
@@ -85,6 +87,14 @@
     <p id="test-note" hidden></p>
     <h2>Read with care</h2>
     <ul id="spread-limits"></ul>
+  </div>
+
+  <div id="scorecard-panel" hidden>
+    <div id="scorecard-content"></div>
+  </div>
+
+  <div id="wui-panel" hidden>
+    <div id="wui-content"></div>
   </div>
 </aside>
 <div id="tip" hidden></div>

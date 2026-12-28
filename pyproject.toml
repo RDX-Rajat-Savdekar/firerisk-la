@@ -19,6 +19,9 @@ dependencies = [
     "fastapi>=0.168.5",
     "uvicorn>=0.58.0",
     "pyretechnics>=2026.12.23",
+    "scikit-learn>=1.10.0",
+    "lightgbm>=4.7.0",
+    "matplotlib>=3.11.2",
 ]
 
 [dependency-groups]

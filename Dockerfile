@@ -11,7 +11,7 @@ COPY src src
 RUN uv sync --locked --no-dev
 
 FROM python:3.13-slim
-RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 libgeos-c1t64 && rm -rf /var/lib/apt/lists/* \
+RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 libgeos-c1t64 libgomp1 && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home app
 WORKDIR /app
 COPY --from=build /app /app
