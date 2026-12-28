@@ -1,3 +1,18 @@
+# Results in short
+
+- **Trained models did not beat a simple index when it mattered.** On held-out dates in 2025, the plain Fosberg fire weather index had
+  58% of newly burning squares in its riskiest 5%; the best trained model had about 15%. On the six days with ten or more newly
+  burning squares, the index ranked squares at 0.70 and the models at 0.54 to 0.56 (0.5 is a coin toss). On small days the models were
+  better, 0.75 to 0.81 against 0.39; part of that is places where fire was already seen in the past month (0.72 alone).
+- **How far to trust that:** 75 days of one year, picked partly because they had fires, and 56% of the newly burning squares fall on
+  two days. "Newly burning" includes a known fire growing into a new square.
+- **Random splits lie:** splitting squares at random made LightGBM look about ten times better (0.028 against 0.003 average precision).
+- **Fire spread, nine windows from three fires:** overlap with new ground 0.11, against 0.09 for a plain ring; better in 6 of 9. Where
+  nearly every run burned the ground, satellites saw fire on only 12% of it, so the share of runs is not a chance.
+- **Towns:** 27% of the missed ground in Palisades 1 and 59% in Eaton 1 is mapped as city, which this model cannot burn.
+- **Forecast wind against 11 weather stations:** 2.9 m/s too low in hours when stations measured 8 m/s or more. Part of that is
+  expected from sorting by the measured wind.
+
 # Results: real-data run, target dates 2025-01-07 to 2025-01-09
 
 ## Inputs (data/raw, each with provenance sidecar)
