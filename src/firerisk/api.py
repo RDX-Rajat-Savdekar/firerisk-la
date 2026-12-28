@@ -167,7 +167,7 @@ def create_app(processed: Path = PROCESSED) -> FastAPI:
     tables = Tables(processed)
     storage = LocalStorage(processed) if processed != PROCESSED else storage_from_env(processed)
     app = FastAPI(title="firerisk-la", description="Fire weather, fuels, WUI analysis, detections, "
-                  "calibrated ML forecasting, and physics spread validation per 1 km cell in Los Angeles County.")
+                  "held-out ML predictions, and physics spread checks per 1 km cell in Los Angeles County.")
     app.add_middleware(GZipMiddleware, minimum_size=1000)
 
     @app.get("/health")
@@ -178,7 +178,7 @@ def create_app(processed: Path = PROCESSED) -> FastAPI:
             return {"days": len(days), "first": days[0] if days else None, "last": days[-1] if days else None}
 
         coverage = tables.coverage
-        model_name = "ensemble_oof_calibrated" if storage.exists("artifacts/scorecard.json") else None
+        model_name = "ensemble_oof" if storage.exists("artifacts/scorecard.json") else None
         return {"status": "ok", "model": model_name, "storage_backend": storage.backend_name,
                 "cells": len(tables.static),
                 "weather": span(tables.weather.target_date),

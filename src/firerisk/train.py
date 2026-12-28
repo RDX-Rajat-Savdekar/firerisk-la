@@ -4,11 +4,11 @@ Compares on identical chronological & event-grouped splits (NEVER random pixel s
 one clearly red-badged "Leaky Random Split (Anti-Pattern Demo)" row to illustrate leakage!):
   1. Climatology (base-rate constant, BSS = 0.0)
   2. Persistence (D-2 active fire / neighbor rate)
-  3. Fosberg FWI Rule (published physics weather index, OOF isotonic calibrated)
+  3. Fosberg FWI refitted to a chance per fold (this spoils its order across days: compare ranking with ``ranking.py``)
   4. Logistic Regression (L2 + StandardScaler + median impute)
   5. HistGradientBoostingClassifier (scikit-learn)
   6. LightGBM (LGBMClassifier)
-  7. Calibrated Ensemble (logit blend of LogReg + HistGBM + LightGBM)
+  7. Blend (fixed-weight logit mix of LogReg + HistGBM + LightGBM; key ``ensemble_cal``, but no calibration step is fitted)
 
 Accuracy is deliberately BANNED (predicting all zeros hits >99.8% accuracy while missing all fires).
 Outputs:

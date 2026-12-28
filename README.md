@@ -31,18 +31,22 @@ flowchart LR
   P --> T[Backtest against<br>real fires] --> API
 ```
 
-## Showcase v2 results (2025 SP-only benchmark, 75 stratified days)
+## Results so far
 
-Every metric is measured out-of-fold with zero leakage (`issued_utc < target_date`, conservative D-2 fire history, `LF2024` vintage guard, SP-only vegetation labels). **Accuracy is deliberately banned** because predicting all zeros exceeds 99.8% accuracy while missing every fire.
+- **Trained models did not beat a simple index when it mattered.** On held-out dates in 2025, the plain Fosberg fire weather index had
+  57% of newly burning squares in its riskiest 5%; the best trained model had about 15%. On the six days with ten or more newly
+  burning squares, the index ranked squares at 0.70 and the models at 0.54 to 0.56 (0.5 is a coin toss). On small days the models were
+  better, 0.75 to 0.81 against 0.39; part of that is places where fire was already seen in the past month (0.72 alone).
+- **How far to trust that:** 75 days of one year, picked partly because they had fires, and 56% of the newly burning squares fall on
+  two days. "Newly burning" includes a known fire growing into a new square.
+- **Random splits lie:** splitting squares at random made LightGBM look about ten times better (0.028 against 0.003 average precision).
+- **Fire spread, nine windows from three fires:** overlap with new ground 0.11, against 0.09 for a plain ring; better in 6 of 9. Where
+  nearly every run burned the ground, satellites saw fire on only 12% of it, so the share of runs is not a chance.
+- **Towns:** 27% of the missed ground in Palisades 1 and 59% in Eaton 1 is mapped as city, which this model cannot burn.
+- **Forecast wind against 11 weather stations:** 2.9 m/s too low in hours when stations measured 8 m/s or more. Part of that is
+  expected from sorting by the measured wind.
 
-- **ML forecasting (`y_active_fire`, full features, temporal block CV):** Ensemble (Cal) achieves **PR-AUC `0.0137`** (**17×** climatology `0.0008`, **6.8×** Fosberg FWI `0.0020`), **BSS `+0.0044`**, **Top-5% capture `22.5%`**, and `ECE = 0.00081`.
-- **New ignitions only (`y_new_ignition`, excluding D-1 active ring):** Persistence collapses (`PR-AUC 0.0008`, `BSS -1.2670`), while LightGBM reaches **`PR-AUC 0.0029–0.0031`** (**6×** base rate, nearly **2×** Fosberg FWI `0.0017`) and HistGBM captures **`15.5–16.7%`** of new ignitions in the top 5% riskiest cells.
-- **Why random splits lie (anti-pattern demo):** Random pixel k-fold inflates LightGBM PR-AUC **7.4×** on active fire (`0.0873` vs `0.0118`) and **9.8×** on new ignitions (`0.0283` vs `0.0029`) via spatial/temporal autocorrelation leakage.
-- **Physics spread reliability (7 real windows, Palisades & Eaton):** Mean new-ground IoU **`0.134`** vs equal-area ring **`0.117`** (better in 5 of 7). Pooled union **Brier `0.6556`**: when **99.5%** of runs agree a pixel burns, only **20.1%** burned in VIIRS (**5× overconfident**); `<10%` predicted burned **84.1%** of the time.
-- **WUI / urban gap (`fuel == 91`, 12.2M native 30 m pixels):** **34.6%** of missed ground in Palisades 1 and **66.1%** in Eaton 1 is classified urban (unburnable in Rothermel), highlighting where house-to-house spread models are needed.
-- **HRRR vs ASOS wind bias (`16,998` station-hours across 11 LA stations):** Reproduces published downslope bias — HRRR **overpredicts light winds** (`+0.63 m/s` at `<3 m/s`) and **underpredicts strong winds** (`-2.90 m/s` at `≥8 m/s`).
-
-Interactive single-file interview slide deck (generated directly from JSON artifacts): [docs/slides.html](docs/slides.html).
+Numbers and limits: [RESULTS.md](RESULTS.md). Slides: [docs/slides.html](docs/slides.html).
 
 ## Rules the code keeps
 

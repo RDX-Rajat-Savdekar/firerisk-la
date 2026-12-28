@@ -62,3 +62,16 @@ def test_wui_class_assignment():
         np.array([1500.0, 120.0, 800.0, 2000.0]),
     )
     assert classes == ["wildland", "wui_interface", "urban_core", "non_burnable"]
+
+
+def test_ranking_shares_out_ties_and_splits_big_from_small_days():
+    from firerisk.ranking import rank_one, top_share
+
+    y = np.array([1, 0, 0, 0] * 5)
+    assert top_share(y, np.zeros(20), 0.25) == pytest.approx(0.25)  # a constant score earns only its fair share
+    assert top_share(y, y.astype(float), 0.25) == 1.0
+
+    df = pd.DataFrame({"target_date": ["a"] * 4 + ["b"] * 4, "y_true": [1, 0, 0, 0, 1, 1, 0, 0],
+                       "s": [9, 1, 2, 3, 0, 0, 5, 6]})
+    got = rank_one(df, "s", big_day=2)
+    assert (got["within_day_auc_small_days"], got["within_day_auc_big_days"]) == (1.0, 0.0)

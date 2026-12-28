@@ -65,8 +65,8 @@ export function createWuiPanel({ onPaintWui }) {
       });
       tbl.append(tb);
       host.append(
-        el("h2", { textContent: "Missed fire ground (SWUIFT gap)" }),
-        el("p", { className: "source", textContent: "Share of missed VIIRS pixels in unburnable urban code 91 vs burnable fuel:" }),
+        el("h2", { textContent: "Missed fire ground" }),
+        el("p", { className: "source", textContent: "Ground that burned but fewer than half the runs reached, by fuel. Later windows missed very little, so their shares rest on few pixels." }),
         tbl
       );
     }
@@ -92,7 +92,7 @@ export function createWuiPanel({ onPaintWui }) {
       tbl.append(tb);
       host.append(
         el("h2", { textContent: "HRRR vs ASOS wind bias" }),
-        el("p", { className: "source", textContent: `${windBias.n_pairs.toLocaleString("en-US")} matched station-hours across 11 LA stations.` }),
+        el("p", { className: "source", textContent: `${windBias.n_pairs.toLocaleString("en-US")} matched station-hours across 11 stations. Sorting by the observed wind makes any forecast look too low on windy hours, so part of this pattern is expected.` }),
         tbl
       );
     }

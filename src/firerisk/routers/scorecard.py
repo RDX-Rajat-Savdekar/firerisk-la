@@ -15,6 +15,12 @@ def make_scorecard_router(storage: StorageBackend) -> APIRouter:
             raise HTTPException(status_code=404, detail="scorecard.json not built yet (run python -m firerisk.train)")
         return storage.read_json("artifacts/scorecard.json")
 
+    @r.get("/ranking", summary="Do the trained models rank squares better than the plain Fosberg index?")
+    def get_ranking():
+        if not storage.exists("artifacts/ranking_check.json"):
+            raise HTTPException(status_code=404, detail="ranking_check.json not built yet (run python -m firerisk.ranking)")
+        return storage.read_json("artifacts/ranking_check.json")
+
     @r.get("/spread", summary="Physics spread ensemble reliability, speed ratio, and WUI urban-gap diagnostics")
     def get_spread_diagnostics():
         if not storage.exists("artifacts/spread_diagnostics.json"):

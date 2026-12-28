@@ -197,9 +197,10 @@ def compute_diagnostics(spread_dir: Path = SPREAD_DIR, fbfm_path: Path = FBFM_PA
         "windows": windows,
         "caveats": [
             "Ensemble share is the fraction of 20 perturbed Rothermel runs, NOT a calibrated probability.",
-            "Only 2 fires (Palisades, Eaton) and 7 windows: insufficient to claim operational skill or calibrate cross-fire transfer.",
+            f"Only {len({w['window'].split('-')[0] for w in windows})} fires and {len(windows)} windows: insufficient to claim operational skill or calibrate cross-fire transfer.",
             "Surface fire only: no ember spotting, no structure-to-structure (WUI) burning, no firefighting suppression.",
-            "Do NOT compare new-ground IoU (0.13) with published total-area IoU (~0.79) that counts already-burned ground.",
+            "The 'union' table leaves out ground that no run reached and that did not burn, so its lowest bin is misleading. Use 'aoi_5km'.",
+            "Do NOT compare new-ground IoU with published total-area IoU (~0.79) that counts already-burned ground.",
         ],
     }
 

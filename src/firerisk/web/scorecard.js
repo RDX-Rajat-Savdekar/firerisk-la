@@ -4,11 +4,11 @@ import { el, get } from "./common.js";
 const MODEL_LABELS = {
   climatology: "Climatology",
   persistence: "Persistence (D-2)",
-  fosberg_fwi: "Fosberg FWI",
+  fosberg_fwi: "Fosberg, refitted",
   logreg: "Logistic Reg",
   hist_gbm: "HistGBM",
   lightgbm: "LightGBM",
-  ensemble_cal: "Ensemble (Cal)",
+  ensemble_cal: "Blend",
 };
 
 const PROB_STOPS = [
@@ -38,8 +38,7 @@ function svgEl(tag, attrs = {}, ...kids) {
 function renderReliabilitySvg(bins, title) {
   const W = 290, H = 170, pad = { l: 34, r: 10, t: 12, b: 26 };
   const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
-  const maxVal = Math.max(
-    0.05,
+  const maxVal = 1.1 * Math.max(
     ...bins.map((b) => Math.max(b.mean_pred ?? 0, b.obs_rate ?? 0))
   );
   const sx = (v) => pad.l + (v / maxVal) * iw;
@@ -49,8 +48,8 @@ function renderReliabilitySvg(bins, title) {
   for (let t = 0; t <= 4; t++) {
     const v = (maxVal * t) / 4;
     s.append(svgEl("line", { x1: pad.l, y1: sy(v), x2: W - pad.r, y2: sy(v), stroke: "#ecece8" }));
-    s.append(svgEl("text", { x: pad.l - 4, y: sy(v) + 3, "text-anchor": "end", "font-size": 9, fill: "#555" }, `${(v * 100).toFixed(1)}%`));
-    s.append(svgEl("text", { x: sx(v), y: H - 8, "text-anchor": "middle", "font-size": 9, fill: "#555" }, `${(v * 100).toFixed(1)}%`));
+    s.append(svgEl("text", { x: pad.l - 4, y: sy(v) + 3, "text-anchor": "end", "font-size": 9, fill: "#555" }, `${(v * 100).toFixed(2)}%`));
+    s.append(svgEl("text", { x: sx(v), y: H - 8, "text-anchor": "middle", "font-size": 9, fill: "#555" }, `${(v * 100).toFixed(2)}%`));
   }
   const pts = bins.filter((b) => b.n > 0 && b.mean_pred != null && b.obs_rate != null);
   if (pts.length > 1) {
@@ -109,6 +108,7 @@ export function createScorecardPanel({ onPaintOverlay }) {
   let scorecard = null;
   let spreadDiag = null;
   let predMeta = null;
+  let ranking = null;
 
   async function ensureLoaded() {
     if (!scorecard) {
@@ -116,6 +116,9 @@ export function createScorecardPanel({ onPaintOverlay }) {
     }
     if (!spreadDiag) {
       try { spreadDiag = await get("/scorecard/spread"); } catch { spreadDiag = null; }
+    }
+    if (!ranking) {
+      try { ranking = await get("/scorecard/ranking"); } catch { ranking = null; }
     }
     if (!predMeta) {
       try { predMeta = await get("/predictions/models"); } catch { predMeta = null; }
@@ -128,11 +131,12 @@ export function createScorecardPanel({ onPaintOverlay }) {
     host.replaceChildren();
 
     if (spreadDiag) {
+      const topBin = spreadDiag.reliability.aoi_5km.at(-1);
       host.append(
-        el("h2", { textContent: "Physics spread reliability (7 real windows)" }),
-        el("p", { className: "source", textContent: `Pooled Brier (union): ${spreadDiag.summary.pooled_brier_union} · 5 km AOI PR-AUC: ${spreadDiag.summary.pooled_pr_auc_aoi_5km} (base ${(spreadDiag.summary.aoi_5km_base_rate * 100).toFixed(1)}%).` }),
-        renderSpreadReliabilitySvg(spreadDiag.reliability.union),
-        el("p", { className: "source", textContent: "When 99.5% of runs burn a pixel, only 20.1% burned in VIIRS — 5× overconfident." })
+        el("h2", { textContent: `Physics spread reliability (${spreadDiag.n_windows} windows, ${spreadDiag.n_fires} fires)` }),
+        el("p", { className: "source", textContent: `Ground within 5 km of the starting fire; ${(spreadDiag.summary.aoi_5km_base_rate * 100).toFixed(1)}% of it burned.` }),
+        renderSpreadReliabilitySvg(spreadDiag.reliability.aoi_5km),
+        el("p", { className: "source", textContent: `Where ${(topBin.mean_pred * 100).toFixed(1)}% of runs burned the ground, satellites saw fire on ${(topBin.obs_rate * 100).toFixed(0)}% of it. The share of runs is not a chance.` })
       );
     }
 
@@ -142,12 +146,12 @@ export function createScorecardPanel({ onPaintOverlay }) {
     }
 
     const targetSel = el("select", { id: "sc-target" },
-      el("option", { value: "y_new_ignition", textContent: "New ignition only (no D-1 ring)" }),
+      el("option", { value: "y_new_ignition", textContent: "Newly burning squares" }),
       el("option", { value: "y_active_fire", textContent: "Any active fire (SP)" })
     );
     const splitSel = el("select", { id: "sc-split" },
-      el("option", { value: "temporal_cv", textContent: "Temporal block CV (honest)" }),
-      el("option", { value: "event_cv", textContent: "Leave-One-Event-Out CV" })
+      el("option", { value: "temporal_cv", textContent: "Four blocks of dates" }),
+      el("option", { value: "event_cv", textContent: "Leave one period out" })
     );
     const ablSel = el("select", { id: "sc-abl" },
       el("option", { value: "full", textContent: "Full (weather + fuel + WUI + D-2)" }),
@@ -219,6 +223,23 @@ export function createScorecardPanel({ onPaintOverlay }) {
         el("p", { className: "source", textContent: `Base rate: ${(ens?.base_rate * 100).toFixed(3)}% (${ens?.positives} pos / ${ens?.n.toLocaleString("en-US")} cell-days). Accuracy banned.` }),
         tbl
       );
+
+      const rank = ranking?.targets?.[target];
+      if (rank && split === "temporal_cv" && abl === "full") {
+        const rows = Object.values(rank.scores).map((r) => el("tr", {},
+          el("td", { textContent: r.label }),
+          el("td", { textContent: `${(r.top_5pct_all_days * 100).toFixed(0)}%` }),
+          el("td", { textContent: r.within_day_auc_small_days.toFixed(2) }),
+          el("td", { textContent: r.within_day_auc_big_days.toFixed(2) })));
+        const big = Object.values(rank.scores)[0].n_big_days;
+        bodyHost.append(
+          el("h2", { textContent: "Against the plain index" }),
+          el("p", { className: "source", textContent: `Top 5%: share of burning squares in the riskiest 5% of the year. Small and big days: ranking within a day, where 0.5 is a coin toss (big = ${ranking.big_day_squares}+ burning squares, ${big} days).` }),
+          el("table", { className: "sc-table", id: "rank-table" },
+            el("thead", {}, el("tr", {}, ...["Score", "Top 5%", "Small days", "Big days"].map((t) => el("th", { textContent: t })))),
+            el("tbody", {}, ...rows))
+        );
+      }
 
       if (ens?.calibration_bins?.length) {
         bodyHost.append(

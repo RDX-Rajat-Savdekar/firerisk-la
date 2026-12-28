@@ -142,9 +142,16 @@ Choice: compute per-cell urban fraction, burnable fraction, Euclidean distance t
 Alternatives: ignore urban cells entirely; download parcel-level building footprints immediately. Reason: zero extra download, quantifies the exact urban-interface gap where Rothermel halts (35–89% of missed fire ground across Jan 2025 windows). Clearly documented as a remote-sensing land-cover proxy, not building-level fuel or roof data.
 
 ## Multi-model ML evaluation & banned accuracy (status: proposed)
-Choice: enforce SP-only labels (`stream == "SP"`, `complete == True`), `LF2024` vintage guard (`>= 2025-01-01`), conservative D-2 antecedent fire cutoff, separate `y_active_fire` vs `y_new_ignition` targets, chronological block CV with 2-day embargo + Leave-One-Event-Out CV. Report PR-AUC, ROC-AUC, Brier, BSS, quantile ECE, Top-K% capture, and Predicted/Observed Area Ratio. Ban accuracy. Include one clearly labeled leaky random-split row strictly as an anti-pattern comparison.
+Choice: enforce SP-only labels (`stream == "SP"`, `complete == True`), `LF2024` vintage guard (`>= 2025-01-01`), conservative D-2 antecedent fire cutoff, separate `y_active_fire` vs `y_new_ignition` targets, chronological block CV with 2-day embargo + Leave-One-Event-Out CV. (The blocks are held out in turn, so training can include later dates; leaving one event out has no gap between periods.) Report PR-AUC, ROC-AUC, Brier, BSS, quantile ECE, Top-K% capture, and Predicted/Observed Area Ratio. Ban accuracy. Include one clearly labeled leaky random-split row strictly as an anti-pattern comparison.
 Alternatives: random pixel k-fold; accuracy; tuned class weights without recalibration. Reason: rare-event wildfires make accuracy meaningless and random splits hide spatial/temporal leakage.
 
 ## Docker runtime OpenMP library (status: proposed)
 Choice: add `libgomp1` to `Dockerfile` runtime stage so `lightgbm` imports cleanly on `python:3.13-slim`.
 Alternatives: omit LightGBM from container. Reason: container smoke checks should cover the full modeling stack.
+
+## Compare trained models with the untouched index (status: proposed)
+Choice: `firerisk.ranking` ranks the raw Fosberg index beside the models, across the year and within each day, with small and big fire days apart.
+Alternatives: only the refitted index; one number for the whole year. Reason: refitting per fold spoiled the index's order and hid that it does better on big days. Change if: more years give more big days.
+
+## Which ground counts when scoring the spread chances (status: proposed)
+Choice: all ground within 5 km of the starting fire. Alternatives: only ground that burned or that some run reached. Reason: the second leaves out correct "will not burn" ground, so low chances look wrong about 80 % of the time. Change if: fires jump further than 5 km.
