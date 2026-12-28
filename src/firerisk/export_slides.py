@@ -311,7 +311,7 @@ def build_slides() -> str:
     <div class="grid2" style="margin-top:14px;">
       <div>
         <table>
-          <thead><tr><th>Window</th><th>IoU vs Ring</th><th>Area Ratio</th><th>Urban 91</th><th>Near WUI</th></tr></thead>
+          <thead><tr><th>Window</th><th>IoU vs Ring</th><th>Burned / seen</th><th>Urban 91</th><th>Near WUI</th></tr></thead>
           <tbody>{gap_rows}</tbody>
         </table>
       </div>

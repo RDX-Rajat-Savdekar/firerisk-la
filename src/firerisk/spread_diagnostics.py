@@ -120,8 +120,8 @@ def compute_diagnostics(spread_dir: Path = SPREAD_DIR, fbfm_path: Path = FBFM_PA
         ap_score_a = float(average_precision_score(ay, ap)) if len(ay) > 0 and ay.sum() > 0 else None
 
         # Area / speed ratio
-        seen_ha = float(row.get("seen_ha", seen.sum() * px_x * px_y / 1e4))
-        model_ha = float(row.get("model_ha", ((chance >= 0.5) & ~start).sum() * px_x * px_y / 1e4))
+        seen_ha = float((seen & ~start).sum() * px_x * px_y / 1e4)  # new ground only, on both sides of the ratio
+        model_ha = float(((chance >= 0.5) & ~start).sum() * px_x * px_y / 1e4)
         area_ratio = round(model_ha / seen_ha, 2) if seen_ha > 0 else None
         speed_ratio = round(float(np.sqrt(area_ratio)), 2) if area_ratio is not None and area_ratio >= 0 else None
 

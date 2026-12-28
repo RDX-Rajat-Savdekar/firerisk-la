@@ -5,7 +5,7 @@ Contract and layout: `BRIEF.md`. Choices: `DECISIONS.md`. Numbers: `RESULTS.md`.
 If `context/HANDOFF.md` exists (private, gitignored), read it first.
 
 ## Commands
-- Install: `uv sync`. Tests: `uv run pytest -q` (baseline: 81 passed, 1 strict xfail for REVIEW.md finding 1).
+- Install: `uv sync`. Tests: `uv run pytest -q` (baseline: 82 passed, 1 strict xfail for REVIEW.md finding 1).
 - App: `uv run uvicorn --factory firerisk.api:create_app`, map at http://127.0.0.1:8000, API docs at /docs.
 - Screens: follow `.claude/skills/verify-firerisk/SKILL.md` after any change to the API or the page, then look at the pictures.
 - Fire spread: `uv run python -m firerisk.hourly` (hourly wind), then `uv run python -m firerisk.backtest` (scores, about 2 minutes).
