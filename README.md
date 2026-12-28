@@ -2,9 +2,15 @@
 
 **For each 1 km square of Los Angeles County: how likely is a satellite fire detection tomorrow?**
 
-[![The January 2025 windstorm, hour by hour, over the county](docs/media/hours.gif)](demo/firerisk-demo.mp4)
+[![The January 2025 windstorm, hour by hour, over the county](docs/media/hours.gif)](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@main/demo/firerisk-demo.mp4)
 
-▶ **[Watch it work, 1 minute](demo/firerisk-demo.mp4)**
+| ▶ [Watch it work, 1 minute](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@main/demo/firerisk-demo.mp4) | ▶ [The idea explained, 100 seconds, with sound](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@main/demo/firerisk-explainer.mp4) |
+|---|---|
+| [![Play the demo](docs/media/watch-demo.png)](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@main/demo/firerisk-demo.mp4) | [![Play the explainer](docs/media/watch-explainer.png)](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@main/demo/firerisk-explainer.mp4) |
+
+## Tested on the real Palisades fire
+
+Blue is what satellites saw burn, brown is the model.
 
 ![The simulator against the real Palisades fire: blue is what satellites saw burn](docs/media/palisades.png)
 
