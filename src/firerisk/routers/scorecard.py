@@ -27,4 +27,10 @@ def make_scorecard_router(storage: StorageBackend) -> APIRouter:
             raise HTTPException(status_code=404, detail="asos_wind_bias.json not built yet (run python -m firerisk.asos_eval)")
         return storage.read_json("artifacts/asos_wind_bias.json")
 
+    @r.get("/snpp-drill", summary="Satellite retirement drill: 2025 LA fires with S-NPP removed (post-Nov 2026 reality)")
+    def get_snpp_drill():
+        if not storage.exists("artifacts/snpp_drill.json"):
+            raise HTTPException(status_code=404, detail="snpp_drill.json not built yet (run python -m firerisk.snpp_drill)")
+        return storage.read_json("artifacts/snpp_drill.json")
+
     return r

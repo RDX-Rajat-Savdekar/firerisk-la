@@ -51,6 +51,8 @@ def build_slides() -> str:
     sp = _load(ART / "spread_diagnostics.json")
     wb = _load(ART / "asos_wind_bias.json")
     fm = _load(PROCESSED / "features_manifest.json")
+    snpp = _load(ART / "snpp_drill.json")
+    spot = _load(ART / "spotting_ablation.json")
 
     sp_sum = sp["summary"] if sp else {}
     sp_rel_svg = _svg_reliability(sp["reliability"]["union"], max_v=1.0, stroke="#a44020") if sp else "<p>Run spread_diagnostics.py</p>"
@@ -103,6 +105,29 @@ def build_slides() -> str:
             f"<tr><td>{r['regime']}</td><td>{r['n_obs']:,}</td><td>{r['bias_ms']:+.2f} m/s</td><td>{r['mae_ms']:.2f} m/s</td></tr>"
             for r in wb["by_wind_speed"]
         )
+
+    # S-NPP drill summary line
+    snpp_html = ""
+    if snpp:
+        fy = snpp["full_year_2025"]
+        snpp_html = f'<p style="font-size:13px;margin-top:8px;"><strong>S-NPP Retirement Drill (ended Nov 2026):</strong> Removing S-NPP drops <strong>{fy["pct_lost_without_snpp"]}%</strong> of 2025 LA County detections ({fy["total_detections"]:,} → {fy["no_snpp_detections"]:,}), skewing trend charts unless normalized per satellite.</p>'
+
+    # Spotting ablation summary line
+    spot_html = ""
+    if spot and "surface_only" in spot and "surface_plus_spotting" in spot and "overlap" in spot["surface_plus_spotting"]:
+        a, b = spot["surface_only"], spot["surface_plus_spotting"]
+        spot_html = f'<p style="font-size:13px;margin-top:8px;"><strong>Spotting Ablation (palisades-1, 1 member):</strong> Surface-only {a["model_new_ha"]:.0f} ha (IoU {a["overlap"]:.3f}) → +Embers {b["model_new_ha"]:.0f} ha (IoU {b["overlap"]:.3f}, {b.get("n_spot_ignitions", 0)} spot ignitions).</p>'
+
+    # Event CV rows (Leave-One-Event-Out)
+    ev_rows_html = ""
+    if sc:
+        ev_models = sc["experiments"].get("y_new_ignition", {}).get("full", {}).get("event_cv", {}).get("models", {})
+        if ev_models:
+            names = {"climatology": "Climatology", "persistence": "Persistence (D-2)", "fosberg_fwi": "Fosberg FWI", "logreg": "Logistic Regression", "hist_gbm": "HistGBM", "lightgbm": "LightGBM", "ensemble_cal": "Calibrated Ensemble"}
+            ev_rows_html = "\n".join(
+                f"<tr><td>{html.escape(names.get(k, k))}</td><td>{v['pr_auc']:.4f}</td><td>{v['roc_auc']:.4f}</td><td>{v['bss']:+.4f}</td><td>{v['top_5pct_capture']*100:.1f}%</td></tr>"
+                for k, v in ev_models.items()
+            )
 
     return f"""<!doctype html>
 <html lang="en">
@@ -212,8 +237,23 @@ def build_slides() -> str:
       <tbody>{ml_rows_html}</tbody>
     </table>
     <p style="margin-top:12px;color:#991b1b;">{leaky_note}</p>
+    <p style="font-size:12.5px;margin-top:6px;"><em>Why Climatology ROC &lt; 0.50:</em> Train-fold base rates vary inversely with held-out temporal blocks (Jan outbreak vs quiet summer), a classic temporal-shift artifact.</p>
   </div>
-  <div class="foot"><span>firerisk-la · ML Evaluation</span><span>Slide 4 / 8</span></div>
+  <div class="foot"><span>firerisk-la · ML Evaluation</span><span>Slide 4 / 9</span></div>
+</section>
+
+<section class="slide">
+  <div>
+    <p class="kicker">03b · Leave-One-Event-Out CV (New Ignitions)</p>
+    <h2>Generalizing to unseen fire periods without spatial or temporal leakage</h2>
+    <p>Each fold holds out an entire seasonal/fire period (Jan outbreak, Hughes late Jan, Spring, Summer, Fall).</p>
+    <table style="margin-top:14px;">
+      <thead><tr><th>Model</th><th>PR-AUC</th><th>ROC-AUC</th><th>BSS</th><th>Top 5%</th></tr></thead>
+      <tbody>{ev_rows_html}</tbody>
+    </table>
+    <p style="margin-top:14px;font-size:14px;">Note how near-zero/slightly negative BSS highlights that rare-event calibration across sharply different seasonal regimes needs multi-year training data.</p>
+  </div>
+  <div class="foot"><span>firerisk-la · Event-Grouped CV</span><span>Slide 5 / 9</span></div>
 </section>
 
 <section class="slide">
@@ -256,8 +296,9 @@ def build_slides() -> str:
         </ul>
       </div>
     </div>
+    {spot_html}
   </div>
-  <div class="foot"><span>firerisk-la · WUI &amp; Spread</span><span>Slide 6 / 8</span></div>
+  <div class="foot"><span>firerisk-la · WUI &amp; Spread</span><span>Slide 7 / 9</span></div>
 </section>
 
 <section class="slide">
@@ -271,6 +312,7 @@ def build_slides() -> str:
           <thead><tr><th>Wind Regime</th><th>Hours</th><th>Bias</th><th>MAE</th></tr></thead>
           <tbody>{wb_rows}</tbody>
         </table>
+        {snpp_html}
       </div>
       <div class="card">
         <h3>Production Engineering Habits</h3>

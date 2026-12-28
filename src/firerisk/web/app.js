@@ -375,10 +375,12 @@ async function setMode(mode) {
   if (!centres?.has(state.cell) && mode === "hours") state.cell = null;
   await hours.show(mode === "hours", mode === "hours" && state.cell ? place(state.cell) : null).catch(fail);
   if (mode === "scorecard") {
+    $("legend").replaceChildren();
     await scorecardPanel.show().catch(fail);
     return;
   }
   if (mode === "wui") {
+    $("legend").replaceChildren();
     await wuiPanel.show().catch(fail);
     return;
   }

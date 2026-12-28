@@ -279,7 +279,7 @@ def build_feature_store(allow_retrospective: bool = False) -> tuple[pd.DataFrame
     )
 
     # Seasonality (cyclical) + interaction features
-    doy = pd.to_datetime(df["target_date"]).dt.dayofyear.to_numpy(dtype=np.float64)
+    doy = pd.to_datetime(df["target_date"]).dt.day_of_year.to_numpy(dtype=np.float64)
     df["doy_sin"] = np.sin(2.0 * np.pi * doy / 365.25).astype(np.float32)
     df["doy_cos"] = np.cos(2.0 * np.pi * doy / 365.25).astype(np.float32)
     df["ffwi_x_burnable"] = (df["ffwi_max"] * df["frac_burnable"].fillna(0)).astype(np.float32)

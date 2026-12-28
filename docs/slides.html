@@ -46,7 +46,7 @@
   <div class="grid3">
     <div class="card"><span class="kicker">Dataset</span><strong class="big">365 days</strong><p>2025 FIRMS VIIRS SP across 3 satellites, 10,995 cells, 12.2M 30 m LANDFIRE pixels.</p></div>
     <div class="card"><span class="kicker">Spread Check</span><strong class="big">0.13 vs 0.12</strong><p>New-ground IoU vs equal-area ring across 7 Palisades &amp; Eaton windows.</p></div>
-    <div class="card"><span class="kicker">Calibration</span><strong class="big">Brier 0.656</strong><p>When 99.5% of spread runs agree, only 20.1% burned in VIIRS.</p></div>
+    <div class="card"><span class="kicker">Calibration</span><strong class="big">Brier 0.678</strong><p>When 99.5% of spread runs agree, only 20.1% burned in VIIRS.</p></div>
   </div>
   <div class="foot"><span>firerisk-la · feat/showcase-v2</span><span>Use ← / → keys · Print for PDF</span></div>
 </section>
@@ -113,8 +113,29 @@
 <tr class="warn"><td>⚠ Leaky Random Split</td><td>0.0283</td><td>0.7205</td><td>-4.8884</td><td>0.00325</td><td>47.3%</td><td>10.2×</td></tr></tbody>
     </table>
     <p style="margin-top:12px;color:#991b1b;">Random pixel splitting inflated PR-AUC to <strong>0.0283</strong> (vs <strong>0.0029</strong> honest temporal CV).</p>
+    <p style="font-size:12.5px;margin-top:6px;"><em>Why Climatology ROC &lt; 0.50:</em> Train-fold base rates vary inversely with held-out temporal blocks (Jan outbreak vs quiet summer), a classic temporal-shift artifact.</p>
   </div>
-  <div class="foot"><span>firerisk-la · ML Evaluation</span><span>Slide 4 / 8</span></div>
+  <div class="foot"><span>firerisk-la · ML Evaluation</span><span>Slide 4 / 9</span></div>
+</section>
+
+<section class="slide">
+  <div>
+    <p class="kicker">03b · Leave-One-Event-Out CV (New Ignitions)</p>
+    <h2>Generalizing to unseen fire periods without spatial or temporal leakage</h2>
+    <p>Each fold holds out an entire seasonal/fire period (Jan outbreak, Hughes late Jan, Spring, Summer, Fall).</p>
+    <table style="margin-top:14px;">
+      <thead><tr><th>Model</th><th>PR-AUC</th><th>ROC-AUC</th><th>BSS</th><th>Top 5%</th></tr></thead>
+      <tbody><tr><td>Climatology</td><td>0.0004</td><td>0.2406</td><td>-0.0004</td><td>1.1%</td></tr>
+<tr><td>Persistence (D-2)</td><td>0.0008</td><td>0.5115</td><td>-1.2904</td><td>4.9%</td></tr>
+<tr><td>Fosberg FWI</td><td>0.0062</td><td>0.7913</td><td>-0.0018</td><td>56.5%</td></tr>
+<tr><td>Logistic Regression</td><td>0.0047</td><td>0.7749</td><td>-0.0248</td><td>29.4%</td></tr>
+<tr><td>HistGBM</td><td>0.0034</td><td>0.7042</td><td>-0.0068</td><td>20.7%</td></tr>
+<tr><td>LightGBM</td><td>0.0028</td><td>0.6535</td><td>-0.0041</td><td>17.1%</td></tr>
+<tr><td>Calibrated Ensemble</td><td>0.0037</td><td>0.7306</td><td>-0.0002</td><td>21.8%</td></tr></tbody>
+    </table>
+    <p style="margin-top:14px;font-size:14px;">Note how near-zero/slightly negative BSS highlights that rare-event calibration across sharply different seasonal regimes needs multi-year training data.</p>
+  </div>
+  <div class="foot"><span>firerisk-la · Event-Grouped CV</span><span>Slide 5 / 9</span></div>
 </section>
 
 <section class="slide">
@@ -176,13 +197,13 @@
 <text x="440.0" y="280" text-anchor="middle" font-size="11" fill="#475569">100%</text>
 <text x="247.0" y="296" text-anchor="middle" font-size="11" fill="#334155">Predicted share / probability</text>
 <text transform="rotate(-90 16 138.0)" x="16" y="138.0" text-anchor="middle" font-size="11" fill="#334155">Observed rate</text>
-<path d="M57.2,57.5 L112.8,236.2 L195.4,230.0 L295.3,227.3 L377.0,219.8 L438.2,208.7" fill="none" stroke="#a44020" stroke-width="3"/>
-<circle cx="57.2" cy="57.5" r="5.5" fill="#a44020"/>
-<circle cx="112.8" cy="236.2" r="5.5" fill="#a44020"/>
-<circle cx="195.4" cy="230.0" r="5.5" fill="#a44020"/>
-<circle cx="295.3" cy="227.3" r="5.5" fill="#a44020"/>
-<circle cx="377.0" cy="219.8" r="5.5" fill="#a44020"/>
-<circle cx="438.2" cy="208.7" r="5.5" fill="#a44020"/>
+<path d="M58.3,70.7 L112.2,242.0 L196.7,240.6 L294.4,237.6 L376.4,233.0 L438.3,227.0" fill="none" stroke="#a44020" stroke-width="3"/>
+<circle cx="58.3" cy="70.7" r="5.5" fill="#a44020"/>
+<circle cx="112.2" cy="242.0" r="5.5" fill="#a44020"/>
+<circle cx="196.7" cy="240.6" r="5.5" fill="#a44020"/>
+<circle cx="294.4" cy="237.6" r="5.5" fill="#a44020"/>
+<circle cx="376.4" cy="233.0" r="5.5" fill="#a44020"/>
+<circle cx="438.3" cy="227.0" r="5.5" fill="#a44020"/>
 </svg>
         <p style="font-size:13px;margin-top:6px;">Raw 20-run agreement: <strong>99.5% predicted → 20.1% observed</strong> (5× overconfident); &lt;10% predicted → 84.1% observed.</p>
       </div>
@@ -199,13 +220,15 @@
       <div>
         <table>
           <thead><tr><th>Window</th><th>IoU vs Ring</th><th>Area Ratio</th><th>Urban 91</th><th>Near WUI</th></tr></thead>
-          <tbody><tr><td>palisades-1</td><td>0.17 vs 0.13</td><td>0.15×</td><td>3.3%</td><td>36.1%</td></tr>
-<tr><td>palisades-2</td><td>0.06 vs 0.05</td><td>0.31×</td><td>1.1%</td><td>31.6%</td></tr>
-<tr><td>palisades-3</td><td>0.08 vs 0.08</td><td>0.44×</td><td>8.1%</td><td>45.2%</td></tr>
-<tr><td>palisades-4</td><td>0.10 vs 0.09</td><td>0.42×</td><td>3.4%</td><td>35.4%</td></tr>
-<tr><td>eaton-1</td><td>0.22 vs 0.20</td><td>0.31×</td><td>2.6%</td><td>32.2%</td></tr>
-<tr><td>eaton-2</td><td>0.09 vs 0.10</td><td>0.71×</td><td>4.3%</td><td>29.3%</td></tr>
-<tr><td>eaton-3</td><td>0.22 vs 0.16</td><td>0.46×</td><td>3.1%</td><td>42.2%</td></tr></tbody>
+          <tbody><tr><td>palisades-1</td><td>0.17 vs 0.13</td><td>0.15×</td><td>27.4%</td><td>51.8%</td></tr>
+<tr><td>palisades-2</td><td>0.06 vs 0.05</td><td>0.31×</td><td>24.5%</td><td>39.4%</td></tr>
+<tr><td>palisades-3</td><td>0.08 vs 0.08</td><td>0.44×</td><td>23.3%</td><td>68.5%</td></tr>
+<tr><td>palisades-4</td><td>0.10 vs 0.09</td><td>0.42×</td><td>21.9%</td><td>73.8%</td></tr>
+<tr><td>eaton-1</td><td>0.22 vs 0.20</td><td>0.31×</td><td>58.8%</td><td>22.9%</td></tr>
+<tr><td>eaton-2</td><td>0.09 vs 0.10</td><td>0.71×</td><td>47.6%</td><td>34.1%</td></tr>
+<tr><td>eaton-3</td><td>0.22 vs 0.16</td><td>0.46×</td><td>9.2%</td><td>19.5%</td></tr>
+<tr><td>hughes-1</td><td>0.00 vs 0.00</td><td>1.47×</td><td>0.0%</td><td>7.3%</td></tr>
+<tr><td>hughes-2</td><td>0.01 vs 0.01</td><td>1.57×</td><td>0.0%</td><td>0.0%</td></tr></tbody>
         </table>
       </div>
       <div class="card">
@@ -217,8 +240,9 @@
         </ul>
       </div>
     </div>
+    <p style="font-size:13px;margin-top:8px;"><strong>Spotting Ablation (palisades-1, 1 member):</strong> Surface-only 1520 ha (IoU 0.163) → +Embers 1521 ha (IoU 0.163, 0 spot ignitions).</p>
   </div>
-  <div class="foot"><span>firerisk-la · WUI &amp; Spread</span><span>Slide 6 / 8</span></div>
+  <div class="foot"><span>firerisk-la · WUI &amp; Spread</span><span>Slide 7 / 9</span></div>
 </section>
 
 <section class="slide">
@@ -234,6 +258,7 @@
 <tr><td>moderate (3-8 m/s)</td><td>5,833</td><td>-1.05 m/s</td><td>1.52 m/s</td></tr>
 <tr><td>strong (>=8 m/s)</td><td>823</td><td>-2.90 m/s</td><td>3.19 m/s</td></tr></tbody>
         </table>
+        <p style="font-size:13px;margin-top:8px;"><strong>S-NPP Retirement Drill (ended Nov 2026):</strong> Removing S-NPP drops <strong>30.7%</strong> of 2025 LA County detections (6,986 → 4,839), skewing trend charts unless normalized per satellite.</p>
       </div>
       <div class="card">
         <h3>Production Engineering Habits</h3>

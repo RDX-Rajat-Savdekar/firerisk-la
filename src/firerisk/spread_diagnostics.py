@@ -83,8 +83,14 @@ def compute_diagnostics(spread_dir: Path = SPREAD_DIR, fbfm_path: Path = FBFM_PA
         start = z["start"].astype(bool)
         seen = z["seen"].astype(bool)
 
-        # Match fuel sub-window using row/col offset if stored, else compute via transform
-        if "transform" in z:
+        # Match fuel sub-window using stored x0/y0 (EPSG:5070 origin of the saved .npz)
+        if "x0" in z and "y0" in z:
+            x0, y0 = float(z["x0"]), float(z["y0"])
+            c0 = int(round((x0 - full_transform.c) / full_transform.a))
+            # y0 in Landscape is the south edge (bottom); top row is y0 + h * pixel
+            top_y = y0 + chance.shape[0] * px_y
+            r0 = int(round((top_y - full_transform.f) / full_transform.e))
+        elif "transform" in z:
             wt = rasterio.Affine(*z["transform"][:6])
             c0 = int(round((wt.c - full_transform.c) / full_transform.a))
             r0 = int(round((wt.f - full_transform.f) / full_transform.e))

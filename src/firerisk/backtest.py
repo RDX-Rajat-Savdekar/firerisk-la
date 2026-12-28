@@ -24,7 +24,8 @@ OUT = PROCESSED / "spread"
 FOOTPRINT_M = 375
 # west, south, east, north of the detections that belong to each fire, and when it began (UTC)
 FIRES = {"palisades": ((-118.75, 33.98, -118.45, 34.17), "2025-01-07 18:30"),
-         "eaton": ((-118.20, 34.13, -117.98, 34.28), "2025-01-08 02:18")}
+         "eaton": ((-118.20, 34.13, -117.98, 34.28), "2025-01-08 02:18"),
+         "hughes": ((-118.68, 34.48, -118.45, 34.68), "2025-01-22 18:30")}
 MARGIN_M = 9000
 WORKERS = 8
 

@@ -27,6 +27,7 @@ from firerisk.routers.landfire import make_landfire_router
 from firerisk.routers.metadata import make_metadata_router
 from firerisk.routers.predictions import make_predictions_router
 from firerisk.routers.scorecard import make_scorecard_router
+from firerisk.routers.wfigs import make_wfigs_router
 from firerisk.routers.wui import make_wui_router
 from firerisk.spread_api import router as spread_router
 from firerisk.static import PROCESSED
@@ -230,6 +231,7 @@ def create_app(processed: Path = PROCESSED) -> FastAPI:
     app.include_router(make_wui_router(storage))
     app.include_router(make_predictions_router(storage))
     app.include_router(make_scorecard_router(storage))
+    app.include_router(make_wfigs_router())
     app.include_router(make_metadata_router(storage, tables))
     app.mount("/", StaticFiles(directory=WEB, html=True))  # the map screen; last, so it cannot hide the API
     return app
