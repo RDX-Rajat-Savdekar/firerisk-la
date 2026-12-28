@@ -4,7 +4,7 @@
 
 [![The January 2025 windstorm, hour by hour, over the county](docs/media/hours.gif)](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@main/demo/firerisk-demo.mp4)
 
-| ▶ [Watch it work, 1 minute](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@main/demo/firerisk-demo.mp4) | ▶ [The idea explained, 100 seconds, with sound](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@main/demo/firerisk-explainer.mp4) |
+| ▶ [Watch it work, 1 minute](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@main/demo/firerisk-demo.mp4) | ▶ [The idea explained, 2 minutes, with sound](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@main/demo/firerisk-explainer.mp4) |
 |---|---|
 | [![Play the demo](docs/media/watch-demo.png)](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@main/demo/firerisk-demo.mp4) | [![Play the explainer](docs/media/watch-explainer.png)](https://cdn.jsdelivr.net/gh/RDX-Rajat-Savdekar/firerisk-la@main/demo/firerisk-explainer.mp4) |
 
