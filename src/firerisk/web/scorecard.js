@@ -44,20 +44,20 @@ function renderReliabilitySvg(bins, title) {
   const sx = (v) => pad.l + (v / maxVal) * iw;
   const sy = (v) => pad.t + ih - (v / maxVal) * ih;
   const s = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": title });
-  s.append(svgEl("line", { x1: sx(0), y1: sy(0), x2: sx(maxVal), y2: sy(maxVal), stroke: "#999", "stroke-dasharray": "4 3" }));
+  s.append(svgEl("line", { x1: sx(0), y1: sy(0), x2: sx(maxVal), y2: sy(maxVal), stroke: "#767676", "stroke-dasharray": "4 3" }));
   for (let t = 0; t <= 4; t++) {
     const v = (maxVal * t) / 4;
-    s.append(svgEl("line", { x1: pad.l, y1: sy(v), x2: W - pad.r, y2: sy(v), stroke: "#ecece8" }));
-    s.append(svgEl("text", { x: pad.l - 4, y: sy(v) + 3, "text-anchor": "end", "font-size": 9, fill: "#555" }, `${(v * 100).toFixed(2)}%`));
-    s.append(svgEl("text", { x: sx(v), y: H - 8, "text-anchor": "middle", "font-size": 9, fill: "#555" }, `${(v * 100).toFixed(2)}%`));
+    s.append(svgEl("line", { x1: pad.l, y1: sy(v), x2: W - pad.r, y2: sy(v), stroke: "#2b2b2b" }));
+    s.append(svgEl("text", { x: pad.l - 4, y: sy(v) + 3, "text-anchor": "end", "font-size": 9, fill: "#a3a3a3" }, `${(v * 100).toFixed(2)}%`));
+    s.append(svgEl("text", { x: sx(v), y: H - 8, "text-anchor": "middle", "font-size": 9, fill: "#a3a3a3" }, `${(v * 100).toFixed(2)}%`));
   }
   const pts = bins.filter((b) => b.n > 0 && b.mean_pred != null && b.obs_rate != null);
   if (pts.length > 1) {
     const d = pts.map((b, i) => `${i ? "L" : "M"}${sx(b.mean_pred).toFixed(1)},${sy(b.obs_rate).toFixed(1)}`).join(" ");
-    s.append(svgEl("path", { d, fill: "none", stroke: "#a44020", "stroke-width": 2 }));
+    s.append(svgEl("path", { d, fill: "none", stroke: "#e09a6e", "stroke-width": 2 }));
   }
   pts.forEach((b) => {
-    s.append(svgEl("circle", { cx: sx(b.mean_pred), cy: sy(b.obs_rate), r: 3.5, fill: "#a44020" }));
+    s.append(svgEl("circle", { cx: sx(b.mean_pred), cy: sy(b.obs_rate), r: 3.5, fill: "#e09a6e" }));
   });
   return s;
 }
@@ -68,19 +68,19 @@ function renderSpreadReliabilitySvg(bins) {
   const sx = (v) => pad.l + v * iw;
   const sy = (v) => pad.t + ih - v * ih;
   const s = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Spread ensemble reliability" });
-  s.append(svgEl("line", { x1: sx(0), y1: sy(0), x2: sx(1), y2: sy(1), stroke: "#999", "stroke-dasharray": "4 3" }));
+  s.append(svgEl("line", { x1: sx(0), y1: sy(0), x2: sx(1), y2: sy(1), stroke: "#767676", "stroke-dasharray": "4 3" }));
   [0, 0.25, 0.5, 0.75, 1].forEach((v) => {
-    s.append(svgEl("line", { x1: pad.l, y1: sy(v), x2: W - pad.r, y2: sy(v), stroke: "#ecece8" }));
-    s.append(svgEl("text", { x: pad.l - 4, y: sy(v) + 3, "text-anchor": "end", "font-size": 9, fill: "#555" }, `${Math.round(v * 100)}%`));
-    s.append(svgEl("text", { x: sx(v), y: H - 8, "text-anchor": "middle", "font-size": 9, fill: "#555" }, `${Math.round(v * 100)}%`));
+    s.append(svgEl("line", { x1: pad.l, y1: sy(v), x2: W - pad.r, y2: sy(v), stroke: "#2b2b2b" }));
+    s.append(svgEl("text", { x: pad.l - 4, y: sy(v) + 3, "text-anchor": "end", "font-size": 9, fill: "#a3a3a3" }, `${Math.round(v * 100)}%`));
+    s.append(svgEl("text", { x: sx(v), y: H - 8, "text-anchor": "middle", "font-size": 9, fill: "#a3a3a3" }, `${Math.round(v * 100)}%`));
   });
   const pts = bins.filter((b) => b.n > 0 && b.mean_pred != null && b.obs_rate != null);
   if (pts.length > 1) {
     const d = pts.map((b, i) => `${i ? "L" : "M"}${sx(b.mean_pred).toFixed(1)},${sy(b.obs_rate).toFixed(1)}`).join(" ");
-    s.append(svgEl("path", { d, fill: "none", stroke: "#1b1b1b", "stroke-width": 2 }));
+    s.append(svgEl("path", { d, fill: "none", stroke: "#d6d6d6", "stroke-width": 2 }));
   }
   pts.forEach((b) => {
-    s.append(svgEl("circle", { cx: sx(b.mean_pred), cy: sy(b.obs_rate), r: 3.5, fill: "#a44020" }));
+    s.append(svgEl("circle", { cx: sx(b.mean_pred), cy: sy(b.obs_rate), r: 3.5, fill: "#e09a6e" }));
   });
   return s;
 }

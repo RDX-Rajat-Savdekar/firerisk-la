@@ -1,5 +1,7 @@
 export const RAMP = ["#fbeee3", "#edc0a0", "#e09a6e", "#c97244", "#a44c24", "#6f2c11"]; // one hue, light to dark
 
+import { request } from "./source.js";
+
 export const $ = (id) => document.getElementById(id);
 export const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -15,7 +17,7 @@ export const svg = (tag, attributes = {}, ...children) => {
 };
 
 export async function get(url) {
-  const r = await fetch(url);
+  const r = await request(url);
   if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
   return r.json();
 }
