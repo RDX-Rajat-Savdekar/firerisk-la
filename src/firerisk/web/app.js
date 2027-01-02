@@ -2,6 +2,7 @@ import * as maplibre from "./vendor/maplibre-gl-6.23.1/maplibre-gl.mjs";
 import { $, RAMP, bands, el } from "./common.js";
 import { setupHours } from "./hours.js";
 import { createScorecardPanel } from "./scorecard.js";
+import { request } from "./source.js";
 import { setupSpread } from "./spread.js";
 import { createWuiPanel } from "./wui.js";
 
@@ -51,7 +52,7 @@ const cache = new Map();
 
 async function get(path) {
   if (!cache.has(path)) {
-    const wait = fetch(path).then((r) => {
+    const wait = request(path).then((r) => {
       if (!r.ok) throw new Error(`The server answered ${r.status} for ${path}`);
       return r.json();
     });

@@ -155,3 +155,7 @@ Alternatives: only the refitted index; one number for the whole year. Reason: re
 
 ## Which ground counts when scoring the spread chances (status: proposed)
 Choice: all ground within 5 km of the starting fire. Alternatives: only ground that burned or that some run reached. Reason: the second leaves out correct "will not burn" ground, so low chances look wrong about 80 % of the time. Change if: fires jump further than 5 km.
+
+## The public page is a fixed copy (status: proposed)
+Choice: `firerisk.export_site` writes the page and its answers as files (45 MB), and the same page reads them. Alternatives: run the API on a server all day.
+Reason: the data does not change, and a small server has no memory for it. Cost: the spread from a clicked point needs the API, so the public copy leaves it out. Change if: the data becomes live.

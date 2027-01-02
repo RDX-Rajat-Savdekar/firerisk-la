@@ -6,6 +6,7 @@
 <title>LA County fire data</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="vendor/maplibre-gl-6.23.1/maplibre-gl.css">
+<link rel="stylesheet" href="rdx.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -23,6 +24,8 @@
 <aside>
   <h1>LA County fire data</h1>
   <p class="sub">What was forecast and what satellites saw, per 1 km square. The Scorecard tab holds test predictions, not a live forecast.</p>
+
+  <button id="watch-demo" class="rdx-button rdx-button-main rdx-button-wide" type="button">Watch the demo</button>
 
   <div id="modes" role="group" aria-label="What to show">
     <button id="mode-hours" type="button" aria-pressed="true">Hours</button>
@@ -70,6 +73,7 @@
   </div>
 
   <div id="spread-panel" hidden>
+    <div id="simulator">
     <h2>Start a fire</h2>
     <p id="spot">Click the map where it starts.</p>
     <div class="fields">
@@ -77,6 +81,7 @@
       <label>Length <select id="fire-hours"><option value="3">3 hours</option><option value="6" selected>6 hours</option><option value="12">12 hours</option></select></label>
     </div>
     <button id="run" type="button" disabled>Run 10 simulations</button>
+    </div>
     <div id="result" hidden>
       <label for="hour" id="hour-label"></label>
       <input id="hour" type="range" min="1" step="1">
@@ -99,5 +104,6 @@
 </aside>
 <div id="tip" hidden></div>
 <script type="module" src="app.js"></script>
+<script type="module" src="demo.js"></script>
 </body>
 </html>

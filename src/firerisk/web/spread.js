@@ -1,5 +1,6 @@
 // The "Fire spread" side of the page: tests on past fires, and a fire started by a click.
 import { $, RAMP, el } from "./common.js";
+import { IS_PUBLIC, request } from "./source.js";
 
 const COLORS = RAMP.slice(1);
 const CHANCES = [0.1, 0.3, 0.5, 0.7, 0.9];
@@ -13,7 +14,7 @@ const acres = (ha) => `${Number((ha * 2.471).toPrecision(2)).toLocaleString("en-
 const title = (window) => window[0].toUpperCase() + window.slice(1).replace(/-\d+$/, "");
 
 async function ask(path, options) {
-  const answer = await fetch(path, options);
+  const answer = await request(path, options);
   const body = await answer.json().catch(() => ({}));
   if (!answer.ok) throw new Error(typeof body.detail === "string" ? body.detail : `The server answered ${answer.status}`);
   return body;
@@ -151,7 +152,8 @@ export function setupSpread(map, fail) {
     $("fire-start").selectedIndex = 11; // 11 AM on the first day, near the real Palisades start
   }
 
-  map.on("click", (e) => { if (on) place(e.lngLat); });
+  map.on("click", (e) => { if (on && !IS_PUBLIC) place(e.lngLat); });
+  $("simulator").hidden = IS_PUBLIC; // it needs the Python model
   $("run").addEventListener("click", simulate);
   $("hour").addEventListener("input", showHour);
 
